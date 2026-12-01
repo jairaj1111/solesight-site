@@ -1,0 +1,73 @@
+name: Site freshness watchdog
+
+# Installed in the PUBLIC site repo (jairaj1111/solesight-site) as
+# .github/workflows/watchdog.yml; this copy in jairaj1111/solesight is the
+# source. Public repos get free Actions minutes, so this keeps running even
+# when the private pipeline repo can't start a run at all (out of minutes,
+# Actions disabled), which is exactly when the pipeline's own health step is
+# silent: the site stopped updating on Nov 27 2026 and nothing said so.
+#
+# Every 6 hours: if solesight.xyz/data.json is more than 36 hours old (or
+# unreadable), open an issue assigned to the owner (GitHub emails it), add at
+# most one reminder a day, and close it once the data is fresh again.
+# The nightly mirror step excludes .github from its rsync --delete, so this
+# file survives each publish.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check how old the published data is
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAX_HOURS: "36"
+        run: |
+          title="SoleSight data is stale"
+          now=$(date +%s)
+          gen=$(curl -fsSL --max-time 60 "https://solesight.xyz/data.json?t=$now" \
+                | python3 -c 'import json,sys; print(int(json.load(sys.stdin)["generated_at"]))' 2>/dev/null || true)
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+                     --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$gen" ]; then
+            hours=$(( (now - gen) / 3600 ))
+            if [ "$hours" -le "$MAX_HOURS" ]; then
+              echo "Fresh: data.json built $hours hours ago."
+              if [ -n "$existing" ]; then
+                gh issue close "$existing" --repo "$GITHUB_REPOSITORY" \
+                  --comment "Fresh again: data.json built $hours hours ago."
+              fi
+              exit 0
+            fi
+            problem="solesight.xyz/data.json was last built $hours hours ago ($(date -u -d "@$gen" '+%b %-d, %H:%M UTC'))."
+          else
+            problem="solesight.xyz/data.json could not be read."
+          fi
+          body="$problem
+
+          The nightly refresh in jairaj1111/solesight hasn't published since. Likely causes:
+          - the private repo is out of GitHub Actions minutes (github.com/settings/billing)
+          - the run is failing (jairaj1111/solesight → Actions → Nightly data refresh)
+          - SITE_REPO_TOKEN expired, so the build can't publish here
+
+          Checked $(date -u '+%Y-%m-%d %H:%M UTC'). This issue closes itself once the data is fresh."
+          if [ -z "$existing" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body" \
+              --assignee "$GITHUB_REPOSITORY_OWNER"
+            exit 0
+          fi
+          # one reminder a day, not every 6 hours
+          last=$(gh issue view "$existing" --repo "$GITHUB_REPOSITORY" --json createdAt,comments \
+                 --jq '[.createdAt, (.comments[].createdAt)] | max')
+          if [ $(( now - $(date -d "$last" +%s) )) -ge 86000 ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            echo "Still stale; reminded within the last day."
+          fi
