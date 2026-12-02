@@ -176,6 +176,8 @@ function bqSizeScores(m, global) {
   const askVals = Object.values(asks).sort((a, b) => a - b);
   const med = askVals.length ? askVals[Math.floor(askVals.length / 2)] : null;
   const base = bqSizeBase(m);
+  // the shoe's own top sellers ("Sizes that sell" in the report) always count as hot
+  const topSizes = new Set(base.source === "shoe" ? m.size_demand.hot || [] : []);
   return (size) => {
     const g = global[size] ?? 0.5, s = stat[size] || { n: 0, out: 0 };
     let score = base.of(size);
@@ -183,7 +185,8 @@ function bqSizeScores(m, global) {
     if (s.n) score += 0.3 * (s.out / s.n - g) * (s.n / (s.n + 2));
     // resells above (or below) this shoe's typical deadstock ask
     if (med && asks[size]) score += 0.25 * Math.max(-0.5, Math.min(0.5, asks[size] / med - 1));
-    return { score: Math.max(0, Math.min(1, score)), seen: s.n, ask: asks[size] || null, base: base.source };
+    return { score: Math.max(0, Math.min(1, score)), seen: s.n, ask: asks[size] || null, base: base.source,
+             top: topSizes.has(size) };
   };
 }
 
@@ -200,7 +203,7 @@ function bqShoeVerdict(m, units) {
   return { key: "hold", label: "Hold", why: `Hype ${h}, steady — keep your current depth` };
 }
 function bqSizeVerdict(shoeKey, qty, sc) {
-  const hotSize = sc.score >= 0.6, coldSize = sc.score < 0.4;
+  const hotSize = sc.score >= 0.6 || sc.top, coldSize = sc.score < 0.4 && !sc.top;
   // public-shelf report: we only know in stock (1) or sold out (0), not counts
   if (window.BQ_PUBLIC) return shoeKey === "reorder" && hotSize && !qty ? "restock" : "ok";
   if (shoeKey === "reorder" && hotSize && (qty ?? 0) <= 1) return "restock";
