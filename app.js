@@ -9,7 +9,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
  * writes a copy of index.html per page so a reload or a shared link lands on
  * the right one — GitHub Pages has no server-side rewrites. */
 const PAGE_TITLES = {
-  home: "SoleSight — The AI Sneaker Hype Index",
+  home: "SoleSight — Weekly reorder reports for sneaker shops",
   "hype-index": "The Index — SoleSight",
   movers: "Movers — SoleSight",
   boutiques: "For boutiques — SoleSight",
@@ -29,6 +29,8 @@ const LEGACY_ANCHORS = {
   market: "market", case: "case-study", predict: "predict", system: "system",
   method: "method",
 };
+// Sections of the homepage that nav links jump to (index.html#pricing …).
+const HOME_ANCHORS = new Set(["how", "pricing", "faq", "get-report"]);
 let PAGE = null;
 
 const pageHref = (page) => (page === "home" ? "index.html" : `${page}.html`);
@@ -69,11 +71,26 @@ if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   const anchor = location.hash.slice(1);
   if (anchor in LEGACY_ANCHORS)
     history.replaceState(null, "", pageHref(LEGACY_ANCHORS[anchor]));
-  else if (location.hash && !location.hash.startsWith("#shoe-"))
+  else if (location.hash && !location.hash.startsWith("#shoe-") && !HOME_ANCHORS.has(anchor))
     history.replaceState(null, "", location.pathname + location.search);
 }
 showPage(pageFromPath());
-window.scrollTo(0, 0);
+if (!HOME_ANCHORS.has(location.hash.slice(1))) window.scrollTo(0, 0);
+
+// Links to a homepage section: show the homepage (no reload) and scroll to it.
+function goHomeAnchor(id, smooth = true) {
+  if (PAGE !== "home") goPage("home");
+  history.replaceState({ page: "home" }, "", `index.html#${id}`);
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: smooth ? "smooth" : "instant", block: "start" });
+}
+document.addEventListener("click", (e) => {
+  const h = e.target.closest("a[data-home-anchor]");
+  if (!h || e.defaultPrevented || e.button !== 0 ||
+      e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  goHomeAnchor(h.dataset.homeAnchor);
+});
 
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a[data-page]");
@@ -150,7 +167,14 @@ async function init() {
   renderDrops();
   renderHomeDrops();
   if (typeof initBoutique === "function") initBoutique();
-  window.scrollTo(0, 0);
+  if (typeof renderService === "function") renderService();
+  // index.html#pricing etc. opens at that section; anything else at the top.
+  // (Not both: the page scrolls smoothly, so a scroll to the top still running
+  // would carry the page back up after the jump.)
+  const homeAnchor = location.hash.slice(1);
+  if (PAGE === "home" && HOME_ANCHORS.has(homeAnchor))
+    requestAnimationFrame(() => goHomeAnchor(homeAnchor, false));
+  else window.scrollTo(0, 0);
 
   const hashSlug = location.hash.startsWith("#shoe-")
     ? decodeURIComponent(location.hash.slice(6)) : null;
@@ -577,7 +601,7 @@ function buildHero() {
       <div class="hf-kicker">01 · Most hyped tonight</div>
       <h2 class="hf-name">${esc(m.name)}</h2>
       <div class="hf-brand">${esc(m.brand)}</div>
-      <div class="hf-score"><b data-count="${m.hype}">0</b><span>Hype score${m.hype_raw != null ? `<br>hotter than ${m.hype}% of every reading` : ""}</span></div>
+      <div class="hf-score"><b data-count="${m.hype}">0</b><span>Hype score${m.hype_raw != null ? (m.hype >= 80 ? "<br>in the top 20% of every reading" : `<br>hotter than ${m.hype}% of every reading`) : ""}</span></div>
       <div class="hf-stats">
         ${stat(m.resale_premium == null ? "—" : m.resale_premium.toFixed(1) + "×", "Resale vs retail")}
         ${stat(m.resale_last == null ? "—" : "$" + m.resale_last.toLocaleString("en-US"), "Lowest ask")}

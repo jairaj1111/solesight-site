@@ -1041,6 +1041,8 @@ function initBoutique() {
   drop.addEventListener("drop", (e) => read(e.dataTransfer.files[0]));
   $("#bq-sample").onclick = () => fetch("sample-inventory.csv").then((r) => r.text()).then((t) => { BQ_FILENAME = "sample-inventory.csv"; bqLoadText(t); });
   bqWeeklyMode();
+  // "See a sample report" links (boutiques.html?sample=1) open with the sample store loaded
+  if (new URLSearchParams(location.search).get("sample")) $("#bq-sample").click();
 }
 
 
