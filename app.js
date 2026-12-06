@@ -9,7 +9,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
  * writes a copy of index.html per page so a reload or a shared link lands on
  * the right one — GitHub Pages has no server-side rewrites. */
 const PAGE_TITLES = {
-  home: "SoleSight — Weekly reorder reports for sneaker shops",
+  home: "SoleSight — AI reorder reports for sneaker shops",
   "hype-index": "The Index — SoleSight",
   movers: "Movers — SoleSight",
   boutiques: "For boutiques — SoleSight",
