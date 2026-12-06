@@ -1794,6 +1794,29 @@ html, body { overflow-x: hidden; }
 
 .svc-index .home-row { padding: 0; }
 
+/* "Sound familiar?": the owner's problems, with live numbers */
+.svc-pains { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.svc-pain-card { border-top: 2px solid var(--ink); padding-top: 18px; }
+.svc-pain-card h3 { font-size: 1.25rem; line-height: 1.2; }
+.svc-pain-card p { color: var(--ink-2); margin-top: 10px; font-size: .95rem; }
+.svc-pain-card b { color: var(--ink); font-weight: 600; }
+.svc-pain-fix { margin-top: 30px; font-size: 1.15rem; max-width: 820px; line-height: 1.5; }
+.svc-pain-fix b { font-weight: 600; background: linear-gradient(transparent 60%, var(--acid) 60%); }
+.svc-proof-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--ink); }
+.svc-proof-facts div { padding: 16px 16px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.svc-proof-facts div + div { padding-left: 16px; border-left: 1px solid var(--line); }
+.svc-proof-facts b { font-size: 1.8rem; font-weight: 500; letter-spacing: -.03em; line-height: 1; }
+.svc-proof-facts span { font-size: .84rem; color: var(--ink-2); line-height: 1.4; }
+.svc-dm { display: flex; flex-direction: column; gap: 14px; }
+.svc-dm label { display: flex; flex-direction: column; gap: 6px; font-size: .72rem; font-weight: 600; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--ink-2); }
+.svc-dm input { font: inherit; font-size: 1rem; letter-spacing: 0; text-transform: none; color: var(--ink); padding: 12px 14px;
+  border: 1px solid var(--line-2); background: #fff; border-radius: 0; }
+.svc-dm input:focus { outline: 2px solid var(--ink); outline-offset: -1px; }
+.svc-dm .btn { justify-content: center; margin-top: 4px; }
+.svc-dm-note { font-size: .82rem; color: var(--ink-3); }
+@media (max-width: 760px) { .svc-pains { grid-template-columns: 1fr; gap: 24px; } }
+
 /* the sample report preview: styled like the email it is */
 .svc-report { border: 1px solid var(--ink); background: var(--bg, #fff); max-width: 1040px; }
 .svc-r-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 16px 22px;

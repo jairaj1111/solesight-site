@@ -1526,7 +1526,7 @@ function outlookNote(m, cls = "ol-note") {
   const tr = outlookTrack(o.label);
   const what = `Google searches likely to ${o.label === "cool" ? "cool" : "rise"}, compared with other shoes`;
   return `<p class="${cls}"><b>Next 30 days:</b> ${what}.${tr ? ` In testing on past months, ${tr.pct}% of these calls
-    were right (${tr.calls.toLocaleString("en-US")} calls; a coin flip is 50%).` : ""}</p>`;
+    were right (${tr.calls.toLocaleString("en-US")} calls).` : ""}</p>`;
 }
 function renderNextMonth() {
   const el = $("#nm-body");
@@ -1559,9 +1559,9 @@ function renderNextMonth() {
         <span><b>${cool ? Math.round(cool.right / cool.calls * 100) : "—"}%</b> of "likely to cool" calls right
           (${cool ? cool.calls.toLocaleString("en-US") : 0} calls)</span>
         <span><b>${rise ? Math.round(rise.right / rise.calls * 100) : "—"}%</b> of "likely to rise" calls right${rise && !rise.live ? " — no better than chance, so not shown" : ""}</span>
-        <span><b>${om.test_weeks}</b> test weeks · a coin flip is 50%</span>
+        <span><b>${om.test_weeks}</b> test weeks</span>
       </div>
-      <p class="bt-note">Shown on a shoe only for the kinds of calls that beat a coin flip in testing (t-stat 2+ over
+      <p class="bt-note">Shown on a shoe only for the kinds of calls that beat chance in testing (t-stat 2+ over
         12+ weeks). Today that's <b>${[cool && cool.live ? "cooling" : null, rise && rise.live ? "rising" : null].filter(Boolean).join(" and ") || "none"}</b>.
         Re-tested every night. <a href="track-record.html" data-page="track-record">See every call →</a></p></div>` : ""}`;
 }
@@ -1738,7 +1738,7 @@ function renderTrackRecord() {
     <div class="tr-x">${xl}</div>
     <div class="tr-tip" hidden></div>
   </div>
-  <p class="tr-cap">Share of the week's cooling calls that came true · dashed line = a coin flip (50%)</p>`;
+  <p class="tr-cap">Share of the week's cooling calls that came true · dashed line = 50%</p>`;
 
   const weeks = (tr.recent_weeks || []).map((w) => {
     const right = w.calls.filter((c) => c.hit).length;
@@ -1765,7 +1765,6 @@ function renderTrackRecord() {
       <span><b>${rate}%</b> of cooling calls came true</span>
       <span><b>${t.right.toLocaleString("en-US")} of ${t.calls.toLocaleString("en-US")}</b> calls</span>
       <span><b>${t.weeks}</b> weeks tested (${fmtD(t.first)} – ${fmtD(t.last)})</span>
-      <span><b>50%</b> a coin flip</span>
     </div>
     <p class="bt-note"><b>What counts as right:</b> each week the outlook names the third of shoes most likely to cool.
       A call is right when, over the next ${tr.horizon_days} days, that shoe's Google searches did worse than the typical

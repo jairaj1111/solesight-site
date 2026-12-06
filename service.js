@@ -15,6 +15,7 @@ function renderService() {
   const tr = (DATA.track_record || {}).test || {};
   const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const rate = tr.calls ? Math.round((tr.right / tr.calls) * 100) : null;
+  const listings = DATA.models.reduce((a, m) => a + (m.stores_stocking || 0), 0);
 
   $$(".n-models").forEach((el) => (el.textContent = st.models || DATA.models.length));
 
@@ -22,7 +23,7 @@ function renderService() {
     [st.models, "sneakers scored every night"],
     [st.boutiques, "boutiques' shelves checked nightly"],
     [sz.sellouts ? sz.sellouts.toLocaleString() : null, `size sell-outs counted${sz.since ? " since " + fmtDay(sz.since) : ""}`],
-    [rate != null ? `${rate}%` : null, "of tested cooling calls came true (a coin flip: 50%)"],
+    [listings ? listings.toLocaleString() : null, "rival shop listings priced every night"],
   ].filter(([v]) => v != null);
   const box = $("#svc-stats");
   if (box) box.innerHTML = stats.map(([v, t]) => `<div class="svc-stat"><b>${v}</b><span>${t}</span></div>`).join("");
@@ -32,17 +33,34 @@ function renderService() {
     sizes.textContent = `From ${sz.sellouts.toLocaleString()} size sell-outs counted at ${st.boutiques} boutiques` +
       `${sz.since ? " since " + fmtDay(sz.since) : ""}, shoe by shoe, not a guess at a size run.`;
 
+  const pains = $$("#svc-pains .svc-pain-card p");
+  if (pains.length === 3) {
+    const rows = sz.sizes || [];
+    const core = sz.sellouts ? rows.filter((r) => +r.size >= 8 && +r.size <= 12).reduce((a, r) => a + r.sellouts, 0) / sz.sellouts : null;
+    const hot = [...rows].sort((a, b) => b.sellouts - a.sellouts).slice(0, 3).map((r) => r.size);
+    if (core && hot.length)
+      pains[0].innerHTML = `Of ${sz.sellouts.toLocaleString()} size sell-outs we've counted, <b>${Math.round(core * 100)}% were sizes
+        8 to 12</b>. The busiest: ${hot.join(", ")}. The report says which of yours to restock.`;
+    const cooling = DATA.models.filter((m) => m.stage === "cooling").length;
+    if (cooling)
+      pains[1].innerHTML = `<b>${cooling} of the ${DATA.models.length} shoes</b> we track are cooling off right now. The report flags
+        yours before you reorder, not after the pairs stop moving.`;
+    if (listings)
+      pains[2].innerHTML = `We price <b>${listings.toLocaleString()} listings at ${st.boutiques} rival shops</b> every night, so you see
+        who's cheaper, who's sold out and which colorways are moving.`;
+  }
+
   const proof = $("#svc-proof");
   if (proof && rate != null) {
     const live = (DATA.track_record || {}).live || {};
     proof.innerHTML = `
       <div class="svc-proof-big"><b>${rate}%</b>
         <p>When the outlook said a shoe would cool off over the next 30 days, it was right ${rate}% of the time:
-          ${tr.right} of ${tr.calls} calls over ${tr.weeks} weeks of testing, each made only with data from before it.
-          A coin flip gets 50%.</p></div>
-      <div class="svc-proof-bars" aria-hidden="true">
-        <div><span>SoleSight</span><i style="--w:${rate}%"></i><em>${rate}%</em></div>
-        <div><span>Coin flip</span><i class="flip" style="--w:50%"></i><em>50%</em></div>
+          ${tr.right} of ${tr.calls} calls over ${tr.weeks} weeks of testing, each made only with data from before it.</p></div>
+      <div class="svc-proof-facts">
+        <div><b>${tr.calls.toLocaleString()}</b><span>outlook calls tested</span></div>
+        <div><b>${tr.weeks}</b><span>weeks of testing</span></div>
+        <div><b>Public</b><span>every live call is logged and graded, right or wrong</span></div>
       </div>
       <p class="svc-proof-note">${live.since ? `Live calls have been logged since ${fmtDay(live.since)}` +
         `${live.next_due ? `; the first ones are graded ${fmtDay(live.next_due)}` : ""}. ` : ""}It's a guide for
@@ -50,8 +68,8 @@ function renderService() {
   }
   const acc = $("#svc-faq-acc");
   if (acc && rate != null)
-    acc.innerHTML = `In testing on past months, ${rate}% of its "cooling off" calls came true (${tr.right} of ${tr.calls}),
-      against 50% by chance. Every call is logged and graded in public on the
+    acc.innerHTML = `In testing on past months, ${rate}% of its "cooling off" calls came true (${tr.right} of ${tr.calls}).
+      Every call is logged and graded in public on the
       <a href="track-record.html" data-page="track-record">track record</a> page.`;
 
   const form = $("#svc-form");
@@ -64,9 +82,23 @@ function renderService() {
       s.onload = () => window.Tally && window.Tally.loadEmbeds();
       document.body.appendChild(s);
     } else {
-      form.innerHTML = `<div class="svc-form-alt">
-        <p>Send us your store's name and website in a DM, and we'll send your report back.</p>
-        <a class="btn btn-solid" href="https://www.instagram.com/solesight_/" target="_blank" rel="noopener">DM @solesight_ on Instagram</a></div>`;
+      form.innerHTML = `<form class="svc-dm" novalidate>
+        <label>Store name<input name="store" autocomplete="organization" placeholder="Your store's name" required></label>
+        <label>Store website<input name="site" type="url" inputmode="url" placeholder="yourstore.com" required></label>
+        <label>City<input name="city" autocomplete="address-level2" placeholder="City, state"></label>
+        <button class="btn btn-solid" type="submit">Get my free report</button>
+        <p class="svc-dm-note">This opens a message to <b>@solesight_</b> on Instagram with your details copied, ready to paste and send.</p>
+      </form>`;
+      form.querySelector("form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const f = new FormData(e.target);
+        const store = (f.get("store") || "").trim(), site = (f.get("site") || "").trim(), city = (f.get("city") || "").trim();
+        if (!store || !site) { e.target.querySelector(store ? '[name="site"]' : '[name="store"]').focus(); return; }
+        const msg = `Hi SoleSight, I'd like my free reorder report.\nStore: ${store}\nWebsite: ${site}${city ? "\nCity: " + city : ""}`;
+        const done = () => { e.target.querySelector(".svc-dm-note").innerHTML = "Copied. Paste it into the chat that just opened and hit send."; };
+        (navigator.clipboard ? navigator.clipboard.writeText(msg) : Promise.reject()).then(done, done);
+        window.open("https://ig.me/m/solesight_", "_blank", "noopener");
+      });
     }
   }
 }
