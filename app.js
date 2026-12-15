@@ -1766,7 +1766,7 @@ function renderTrackRecord() {
       <span><b>${t.right.toLocaleString("en-US")} of ${t.calls.toLocaleString("en-US")}</b> calls</span>
       <span><b>${t.weeks}</b> weeks tested (${fmtD(t.first)} – ${fmtD(t.last)})</span>
     </div>
-    <p class="bt-note"><b>What counts as right:</b> each week the outlook names the third of shoes most likely to cool.
+    <p class="bt-note"><b>What counts as right:</b> each week the outlook names the fifth of shoes most likely to cool.
       A call is right when, over the next ${tr.horizon_days} days, that shoe's Google searches did worse than the typical
       (median) tracked shoe's. These are from the honest test: each week was called using only data from before it.</p>
     ${chart}
