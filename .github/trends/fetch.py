@@ -43,7 +43,7 @@ DAILY_EVERY_HOURS = 20
 WEEKLY_EVERY_DAYS = 6
 DAILY_PER_RUN = 20            # shoes per run (about 5 requests)
 WEEKLY_PER_RUN = 8            # (2 requests)
-ALONE_PER_RUN = 3             # shoes too small for any group, asked about alone
+ALONE_PER_RUN = 6             # shoes squashed or too sparse in groups twice, asked about alone
 MIN_PEAK = 20                 # below this a shoe has too few levels in its group (Dec 2026: the
                               # Jordan 4 Thunder peaked at 10 beside the Air Max 1)
 PAUSE = (10.0, 16.0)          # seconds between requests
@@ -211,13 +211,15 @@ class Batcher:
         nxt, kept = None, 0
         for t in terms:
             squashed = peaks[t] < MIN_PEAK
-            if not squashed and self._keep(kind, t, ans[t], peaks[t]) and t in group:
-                kept += 1
+            ok = not squashed and self._keep(kind, t, ans[t], peaks[t])
+            kept += 1 if ok and t in group else 0
             if kind != "daily":
                 continue
             st = self.scale.setdefault(t, {"scale": 0.0, "low": 0, "fetched_at": self.now})
             if t != link:                                  # a link is here for the others' sake
-                st["low"] = st["low"] + 1 if squashed else 0
+                # squashed, or too sparse on the group's scale (where its quiet days round to 0
+                # more than alone): after two such tries it is asked about alone
+                st["low"] = st["low"] + 1 if not ok else 0
             if base is not None and t != ref:
                 st["scale"] = base * (means[t] if means[t] > 0 else 0.25)
                 st["fetched_at"] = self.now
