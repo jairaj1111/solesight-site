@@ -1,0 +1,50 @@
+name: Google Trends batches
+
+# Installed in the PUBLIC site repo (jairaj1111/solesight-site) as
+# .github/workflows/trends.yml, with fetch.py as .github/trends/fetch.py; this copy in
+# jairaj1111/solesight (watchdog/trends/) is the source. Public repos get free Actions
+# minutes, and each run gets a fresh GitHub machine, so a few requests every 2 hours get
+# through where one burst a night was throttled. See fetch.py for how batches work.
+#
+# Results live on the trends-data branch (not part of the website, and the nightly
+# publish only touches main), one commit that each run replaces, so the branch stays
+# small. The nightly refresh imports them (google_trends.import_public).
+# The nightly publish excludes .github from its rsync --delete, so these files survive.
+
+on:
+  schedule:
+    - cron: "7 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: trends
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4          # main: trends_terms.json and the script
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install --quiet pytrends==4.9.2 pandas
+      - name: Get the data collected so far
+        run: git clone --quiet --depth 1 --branch trends-data "https://github.com/$GITHUB_REPOSITORY" data || mkdir -p data
+      - name: Ask Google
+        run: python .github/trends/fetch.py --terms trends_terms.json --data data
+      - name: Save (one commit, replacing the last)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd data
+          rm -rf .git
+          git init --quiet -b trends-data
+          git add daily.csv weekly.csv scale.csv 2>/dev/null || true
+          git -c user.name="solesight-bot" -c user.email="actions@users.noreply.github.com" \
+            commit --quiet -m "Google Trends batches, $(date -u '+%Y-%m-%d %H:%M UTC')" || exit 0
+          git push --quiet --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" trends-data
