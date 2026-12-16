@@ -23,6 +23,7 @@ keeps the history):
   weekly.csv  slug,week,interest,fetched_at   five years of weeks, 0-100 of the shoe's peak
   scale.csv   slug,scale,low,fetched_at       average daily searches relative to the first
                                               shoe ever scaled; low = squashed tries in a row
+  tried.csv   slug,kind,tried_at              when each shoe was last asked about, kept or not
 """
 from __future__ import annotations
 
@@ -99,6 +100,11 @@ class Batcher:
             t = self.term_of.get(r["slug"])
             if t:
                 self.scale[t] = {"scale": float(r["scale"]), "low": int(r["low"]), "fetched_at": int(r["fetched_at"])}
+        self.tried: dict[tuple[str, str], int] = {}     # (kind, term) -> last asked, kept or not
+        for r in self._rows("tried.csv"):
+            t = self.term_of.get(r["slug"])
+            if t:
+                self.tried[(r["kind"], t)] = int(r["tried_at"])
         self.requests = 0
         self.log: list[str] = []
         self.sparse: set[str] = set()     # answers with long zero stretches: not kept
@@ -123,6 +129,12 @@ class Batcher:
                 for slug in sorted(rows):
                     for r in sorted(rows[slug], key=lambda r: r[key]):
                         w.writerow([slug, r[key], r["interest"], r["fetched_at"]])
+        with (self.data / "tried.csv").open("w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["slug", "kind", "tried_at"])
+            for (kind, t), at in sorted(self.tried.items()):
+                for s in self.slugs.get(t, []):
+                    w.writerow([s, kind, at])
         with (self.data / "scale.csv").open("w", newline="") as f:
             w = csv.writer(f)
             w.writerow(["slug", "scale", "low", "fetched_at"])
@@ -138,8 +150,11 @@ class Batcher:
     def due(self, kind: str) -> list[str]:
         rows, age = (self.daily, DAILY_EVERY_HOURS * 3600) if kind == "daily" else \
                     (self.weekly, WEEKLY_EVERY_DAYS * 86400)
-        late = [t for t in self.slugs if self.now - self._last(rows, t) > age]
-        return sorted(late, key=lambda t: self._last(rows, t))
+        # a shoe whose answer was too sparse (or squashed) waits like one that was stored, so
+        # less-searched shoes don't hold the front of the line every run
+        last = {t: max(self._last(rows, t), self.tried.get((kind, t), 0)) for t in self.slugs}
+        late = [t for t in self.slugs if self.now - last[t] > age]
+        return sorted(late, key=lambda t: last[t])
 
     def _size(self, t: str) -> float:
         known = [v["scale"] for v in self.scale.values() if v["scale"] > 0]
@@ -181,6 +196,8 @@ class Batcher:
         """Ask about one group (plus a link of known volume): (the next group's link, shoes kept)."""
         terms = ([link] if link else []) + group
         ans = self._ask(terms, kind)
+        for t in group:
+            self.tried[(kind, t)] = self.now
         peaks = {t: max((v for _, v in ans[t]), default=0) for t in terms}
         means = {t: statistics.mean([v for _, v in ans[t]]) if ans[t] else 0 for t in terms}
         # volumes are scaled from a shoe whose volume was already known and that came through
@@ -217,6 +234,7 @@ class Batcher:
         done = 0
         for t in alone:
             ans = self._ask([t], kind)
+            self.tried[(kind, t)] = self.now
             pk = max((v for _, v in ans[t]), default=0)
             if pk > 0 and self._keep(kind, t, ans[t], pk):
                 done += 1

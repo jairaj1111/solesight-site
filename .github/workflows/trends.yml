@@ -44,7 +44,7 @@ jobs:
           cd data
           rm -rf .git
           git init --quiet -b trends-data
-          git add daily.csv weekly.csv scale.csv 2>/dev/null || true
+          git add daily.csv weekly.csv scale.csv tried.csv 2>/dev/null || true
           git -c user.name="solesight-bot" -c user.email="actions@users.noreply.github.com" \
             commit --quiet -m "Google Trends batches, $(date -u '+%Y-%m-%d %H:%M UTC')" || exit 0
           git push --quiet --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" trends-data
