@@ -101,6 +101,7 @@ class Batcher:
                 self.scale[t] = {"scale": float(r["scale"]), "low": int(r["low"]), "fetched_at": int(r["fetched_at"])}
         self.requests = 0
         self.log: list[str] = []
+        self.sparse: set[str] = set()     # answers with long zero stretches: not kept
 
     # ------------------------------------------------------------- files
     def _rows(self, name):
@@ -156,11 +157,12 @@ class Batcher:
                 ans = ask(self.pt, terms, tf)
             except Exception as exc:                       # 429s and the like
                 raise Throttled(str(exc)[:80])
-            peaks = {t: max((v for _, v in ans[t]), default=0) for t in terms}
-            top = max(peaks, key=peaks.get)
-            if peaks[top] > 0 and not suspect([v for _, v in ans[top]], SUSPECT_RUN[kind]):
+            # Only an answer with no searches at all for any shoe looks like throttling. A shoe
+            # with mostly zero days is Google's own sampling for a less-searched shoe (checked
+            # from a home connection, Dec 16 2026): that shoe just isn't kept (_keep).
+            if any(v > 0 for t in terms for _, v in ans[t]):
                 return ans
-            self.log.append(f"broken answer for {terms} (try {attempt + 1}/2)")
+            self.log.append(f"empty answer for {terms} (try {attempt + 1}/2)")
             if attempt == 0:
                 self.sleep(RETRY_WAIT)
         raise Throttled("broken answers")
@@ -168,6 +170,7 @@ class Batcher:
     def _keep(self, kind: str, term: str, series, peak: float) -> bool:
         vals = [v / peak * 100 for _, v in series]
         if suspect(vals, SUSPECT_RUN[kind]):
+            self.sparse.add(term)
             return False
         rows, key = (self.daily, "date") if kind == "daily" else (self.weekly, "week")
         for s in self.slugs[term]:
@@ -248,7 +251,8 @@ def main(argv=None) -> int:
     for line in b.log:
         print(" ", line)
     print(f"{b.requests} requests; daily series for {got.get('daily', 0)} shoes, weekly for "
-          f"{got.get('weekly', 0)}; still due: {len(b.due('daily'))} daily, {len(b.due('weekly'))} weekly")
+          f"{got.get('weekly', 0)}; too sparse to keep: {len(b.sparse)}; "
+          f"still due: {len(b.due('daily'))} daily, {len(b.due('weekly'))} weekly")
     return 0
 
 
