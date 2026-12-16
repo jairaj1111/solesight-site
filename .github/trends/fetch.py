@@ -183,7 +183,10 @@ class Batcher:
         ans = self._ask(terms, kind)
         peaks = {t: max((v for _, v in ans[t]), default=0) for t in terms}
         means = {t: statistics.mean([v for _, v in ans[t]]) if ans[t] else 0 for t in terms}
-        ref = link if link else next((t for t in terms if t in self.scale), None)
+        # volumes are scaled from a shoe whose volume was already known and that came through
+        # clearly in this answer (not squashed by a much bigger shoe)
+        known_before = [t for t in terms if self.scale.get(t, {}).get("scale", 0) > 0]
+        ref = next((t for t in known_before if peaks[t] >= MIN_PEAK and means[t] > 0), None)
         if ref is None and not self.scale:                 # the very first group: its first shoe is 1.0
             ref = terms[0]
             self.scale[ref] = {"scale": 1.0, "low": 0, "fetched_at": self.now}
@@ -196,7 +199,8 @@ class Batcher:
             if kind != "daily":
                 continue
             st = self.scale.setdefault(t, {"scale": 0.0, "low": 0, "fetched_at": self.now})
-            st["low"] = st["low"] + 1 if squashed else 0
+            if t != link:                                  # a link is here for the others' sake
+                st["low"] = st["low"] + 1 if squashed else 0
             if base is not None and t != ref:
                 st["scale"] = base * (means[t] if means[t] > 0 else 0.25)
                 st["fetched_at"] = self.now
