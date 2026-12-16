@@ -1,0 +1,530 @@
+[
+{
+"slug": "aj1-chicago",
+"term": "Air Jordan 1 Chicago"
+},
+{
+"slug": "aj1-bred",
+"term": "Air Jordan 1 Bred"
+},
+{
+"slug": "aj4-bred",
+"term": "Air Jordan 4 Bred"
+},
+{
+"slug": "aj3-black-cement",
+"term": "Air Jordan 3 Black Cement"
+},
+{
+"slug": "aj11-concord",
+"term": "Air Jordan 11 Concord"
+},
+{
+"slug": "dunk-low-panda",
+"term": "Nike Dunk Low Panda"
+},
+{
+"slug": "dunk-low-unc",
+"term": "Nike Dunk Low UNC"
+},
+{
+"slug": "dunk-low-syracuse",
+"term": "Nike Dunk Low Syracuse"
+},
+{
+"slug": "nike-af1-white",
+"term": "Nike Air Force 1 White"
+},
+{
+"slug": "travis-scott-aj1-low",
+"term": "Travis Scott Jordan 1 Low"
+},
+{
+"slug": "nb-550-white-green",
+"term": "New Balance 550 White Green"
+},
+{
+"slug": "nb-990v5",
+"term": "New Balance 990v5"
+},
+{
+"slug": "nb-2002r",
+"term": "New Balance 2002R"
+},
+{
+"slug": "yeezy-350-v2",
+"term": "Yeezy Boost 350 V2"
+},
+{
+"slug": "yeezy-slide",
+"term": "Yeezy Slide"
+},
+{
+"slug": "samba-og",
+"term": "adidas Samba OG"
+},
+{
+"slug": "adidas-gazelle",
+"term": "adidas Gazelle"
+},
+{
+"slug": "nike-vomero-5",
+"term": "Nike Vomero 5"
+},
+{
+"slug": "asics-gel-1130",
+"term": "ASICS Gel 1130"
+},
+{
+"slug": "asics-gt-2160",
+"term": "ASICS GT 2160"
+},
+{
+"slug": "sb-dunk-low-jarritos",
+"term": "Nike SB Dunk Jarritos"
+},
+{
+"slug": "aj4-military-black",
+"term": "Air Jordan 4 Military Black"
+},
+{
+"slug": "nike-kobe-6-grinch",
+"term": "Nike Kobe 6 Grinch"
+},
+{
+"slug": "aj1-royal",
+"term": "Air Jordan 1 Royal"
+},
+{
+"slug": "aj1-shadow",
+"term": "Air Jordan 1 Shadow"
+},
+{
+"slug": "aj1-lost-and-found",
+"term": "Air Jordan 1 Lost and Found"
+},
+{
+"slug": "travis-scott-aj1-high",
+"term": "Travis Scott Jordan 1 Mocha"
+},
+{
+"slug": "aj4-white-cement",
+"term": "Air Jordan 4 White Cement"
+},
+{
+"slug": "aj4-thunder",
+"term": "Air Jordan 4 Thunder"
+},
+{
+"slug": "aj5-fire-red",
+"term": "Air Jordan 5 Fire Red"
+},
+{
+"slug": "aj6-infrared",
+"term": "Air Jordan 6 Infrared"
+},
+{
+"slug": "aj11-cherry",
+"term": "Air Jordan 11 Cherry"
+},
+{
+"slug": "aj12-flu-game",
+"term": "Air Jordan 12 Flu Game"
+},
+{
+"slug": "jumpman-jack-ts",
+"term": "Jumpman Jack Travis Scott"
+},
+{
+"slug": "air-max-1",
+"term": "Nike Air Max 1"
+},
+{
+"slug": "air-max-90",
+"term": "Nike Air Max 90"
+},
+{
+"slug": "air-max-95",
+"term": "Nike Air Max 95"
+},
+{
+"slug": "air-max-97-silver",
+"term": "Nike Air Max 97 Silver Bullet"
+},
+{
+"slug": "air-max-dn",
+"term": "Nike Air Max Dn"
+},
+{
+"slug": "nike-p6000",
+"term": "Nike P-6000"
+},
+{
+"slug": "nike-shox-tl",
+"term": "Nike Shox TL"
+},
+{
+"slug": "nike-cortez",
+"term": "Nike Cortez"
+},
+{
+"slug": "nike-killshot-2",
+"term": "Nike Killshot 2"
+},
+{
+"slug": "blazer-mid-77",
+"term": "Nike Blazer Mid 77"
+},
+{
+"slug": "dunk-low-grey-fog",
+"term": "Nike Dunk Low Grey Fog"
+},
+{
+"slug": "nike-mac-attack",
+"term": "Nike Mac Attack"
+},
+{
+"slug": "kobe-4-protro",
+"term": "Nike Kobe 4 Protro"
+},
+{
+"slug": "kobe-8-protro",
+"term": "Nike Kobe 8 Protro"
+},
+{
+"slug": "nike-gt-cut-3",
+"term": "Nike GT Cut 3"
+},
+{
+"slug": "nike-pegasus-41",
+"term": "Nike Pegasus 41"
+},
+{
+"slug": "campus-00s",
+"term": "adidas Campus 00s"
+},
+{
+"slug": "handball-spezial",
+"term": "adidas Handball Spezial"
+},
+{
+"slug": "adidas-superstar",
+"term": "adidas Superstar"
+},
+{
+"slug": "forum-low",
+"term": "adidas Forum Low"
+},
+{
+"slug": "ultraboost-1",
+"term": "adidas Ultraboost"
+},
+{
+"slug": "adidas-ae-1",
+"term": "adidas AE 1"
+},
+{
+"slug": "yeezy-700-wave-runner",
+"term": "Yeezy 700 Wave Runner"
+},
+{
+"slug": "yeezy-foam-runner",
+"term": "Yeezy Foam Runner"
+},
+{
+"slug": "yeezy-500",
+"term": "Yeezy 500"
+},
+{
+"slug": "adidas-sl72",
+"term": "adidas SL 72"
+},
+{
+"slug": "nb-530",
+"term": "New Balance 530"
+},
+{
+"slug": "nb-574",
+"term": "New Balance 574"
+},
+{
+"slug": "nb-990v4",
+"term": "New Balance 990v4"
+},
+{
+"slug": "nb-990v6",
+"term": "New Balance 990v6"
+},
+{
+"slug": "nb-992",
+"term": "New Balance 992"
+},
+{
+"slug": "nb-993",
+"term": "New Balance 993"
+},
+{
+"slug": "nb-1906r",
+"term": "New Balance 1906R"
+},
+{
+"slug": "nb-9060",
+"term": "New Balance 9060"
+},
+{
+"slug": "gel-kayano-14",
+"term": "ASICS Gel Kayano 14"
+},
+{
+"slug": "asics-gel-nyc",
+"term": "ASICS Gel NYC"
+},
+{
+"slug": "gel-lyte-iii",
+"term": "ASICS Gel Lyte III"
+},
+{
+"slug": "asics-novablast-4",
+"term": "ASICS Novablast 4"
+},
+{
+"slug": "puma-suede",
+"term": "Puma Suede"
+},
+{
+"slug": "puma-palermo",
+"term": "Puma Palermo"
+},
+{
+"slug": "puma-speedcat",
+"term": "Puma Speedcat"
+},
+{
+"slug": "puma-mb03",
+"term": "Puma MB.03"
+},
+{
+"slug": "reebok-club-c-85",
+"term": "Reebok Club C 85"
+},
+{
+"slug": "reebok-question-mid",
+"term": "Reebok Question Mid"
+},
+{
+"slug": "reebok-classic-leather",
+"term": "Reebok Classic Leather"
+},
+{
+"slug": "salomon-xt6",
+"term": "Salomon XT-6"
+},
+{
+"slug": "salomon-acs-pro",
+"term": "Salomon ACS Pro"
+},
+{
+"slug": "vans-old-skool",
+"term": "Vans Old Skool"
+},
+{
+"slug": "vans-sk8-hi",
+"term": "Vans Sk8-Hi"
+},
+{
+"slug": "vans-knu-skool",
+"term": "Vans Knu Skool"
+},
+{
+"slug": "chuck-70-hi",
+"term": "Converse Chuck 70"
+},
+{
+"slug": "converse-one-star-pro",
+"term": "Converse One Star Pro"
+},
+{
+"slug": "on-cloudmonster",
+"term": "On Cloudmonster"
+},
+{
+"slug": "on-cloudtilt",
+"term": "On Cloudtilt"
+},
+{
+"slug": "hoka-clifton-9",
+"term": "Hoka Clifton 9"
+},
+{
+"slug": "hoka-bondi-8",
+"term": "Hoka Bondi 8"
+},
+{
+"slug": "nike-lebron-23",
+"term": "Nike LeBron 23 Hardwood Classic"
+},
+{
+"slug": "air-jordan-4",
+"term": "Air Jordan 4 Comic"
+},
+{
+"slug": "nike-kd-19",
+"term": "Nike KD 19 Butter Candy"
+},
+{
+"slug": "air-jordan-3",
+"term": "Air Jordan 3 Laser"
+},
+{
+"slug": "nike-book-2",
+"term": "Nike Book 2 Tiger Camo"
+},
+{
+"slug": "air-jordan-13",
+"term": "Air Jordan 13 Flint"
+},
+{
+"slug": "adidas-jellyfish-white",
+"term": "adidas Jellyfish White"
+},
+{
+"slug": "nike-caitlin-1",
+"term": "Nike Caitlin 1 Racer Blue"
+},
+{
+"slug": "nike-ja-4-ny-vs-ny",
+"term": "Nike Ja 4"
+},
+{
+"slug": "nike-kobe-5-protro",
+"term": "Nike Kobe 5 Protro Dodgers"
+},
+{
+"slug": "air-jordan-8",
+"term": "Air Jordan 8 Chrome"
+},
+{
+"slug": "air-jordan-5",
+"term": "Air Jordan 5 Black University Blue"
+},
+{
+"slug": "air-jordan-6",
+"term": "Air Jordan 6 Oreo"
+},
+{
+"slug": "nike-kobe-3-low-protro",
+"term": "Nike Kobe 3 Low Protro Grinch"
+},
+{
+"slug": "air-jordan-12",
+"term": "Air Jordan 12 Sumo"
+},
+{
+"slug": "air-jordan-11",
+"term": "Air Jordan 11 Rare Air"
+},
+{
+"slug": "nike-mind-001",
+"term": "Nike Mind 001 Light Smoke Grey"
+},
+{
+"slug": "air-jordan-14",
+"term": "Air Jordan 14 Black University Blue"
+},
+{
+"slug": "nike-air-zoom-hyperslide",
+"term": "Nike Air Zoom Hyperslide Black"
+},
+{
+"slug": "reebok-angel-reese-1",
+"term": "Reebok Angel Reese 1 Diamond Dust"
+},
+{
+"slug": "nike-air-max-plus",
+"term": "Nike Air Max Plus"
+},
+{
+"slug": "nike-air-max-goadome",
+"term": "Nike Air Max Goadome"
+},
+{
+"slug": "air-jordan-1-low",
+"term": "Air Jordan 1 Low"
+},
+{
+"slug": "adidas-megaride-s2",
+"term": "adidas Megaride S2"
+},
+{
+"slug": "crocs-classic-clog",
+"term": "Crocs Classic Clog"
+},
+{
+"slug": "nike-book-3",
+"term": "Nike Book 3"
+},
+{
+"slug": "adidas-anthony-edwards-3",
+"term": "adidas Anthony Edwards 3"
+},
+{
+"slug": "air-jordan-11-green-screen",
+"term": "Air Jordan 11 Green Screen"
+},
+{
+"slug": "travis-scott-x-nike-air-force-1-low-gta-6",
+"term": "Travis Scott x Nike Air Force 1 Low GTA 6"
+},
+{
+"slug": "air-jordan-11-space-jam",
+"term": "Air Jordan 11 Space Jam"
+},
+{
+"slug": "air-jordan-14-chartreuse",
+"term": "Air Jordan 14 Chartreuse"
+},
+{
+"slug": "air-jordan-11-magic-ball",
+"term": "Air Jordan 11 Magic Ball"
+},
+{
+"slug": "nike-air-dt-max-96-low",
+"term": "Nike Air DT Max 96 Low"
+},
+{
+"slug": "air-jordan-21",
+"term": "Air Jordan 21"
+},
+{
+"slug": "nike-ja-4-high",
+"term": "Nike Ja 4 High"
+},
+{
+"slug": "nike-kobe-10-protro",
+"term": "Nike Kobe 10 Protro"
+},
+{
+"slug": "nike-flea-1",
+"term": "Nike Flea 1"
+},
+{
+"slug": "wtaps-x-hoka-speedgoat-ts",
+"term": "WTAPS x HOKA Speedgoat TS"
+},
+{
+"slug": "nike-caitlin-1-purple-venom",
+"term": "Nike Caitlin 1 Purple Venom"
+},
+{
+"slug": "air-jordan-10-og-sacramento",
+"term": "Air Jordan 10 OG Sacramento"
+},
+{
+"slug": "nike-kobe-6-protro-coals",
+"term": "Nike Kobe 6 Protro Coals"
+},
+{
+"slug": "air-jordan-1-high-og-black-antique-silver",
+"term": "Air Jordan 1 High OG Black/Antique Silver"
+}
+]
