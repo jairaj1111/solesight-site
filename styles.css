@@ -1906,3 +1906,14 @@ html, body { overflow-x: hidden; }
 @media (max-width: 420px) {
   .svc-cards { grid-template-columns: 1fr; }
 }
+
+/* report mode (boutiques.html?weekly=…, printed to PDF by headless Chrome): nothing moves */
+.report-mode *, .report-mode *::before, .report-mode *::after { animation: none !important; transition: none !important; }
+
+/* report: "This week", the few things to do first */
+.bq-week { margin: 22px 0 8px; padding: 16px 20px; border: 1.5px solid var(--ink); border-left: 6px solid #C7F23E; }
+.bq-week h3 { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 8px; }
+.bq-week ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.bq-week li span { color: var(--ink-3); font-size: .9em; }
+.bq-week .bq-fine { margin: 10px 0 0; }
+@media print { body.printing-bq .bq-week { break-inside: avoid; } }

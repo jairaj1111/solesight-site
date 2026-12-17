@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>/* report mode (the Monday PDF is printed from boutiques.html?weekly=…): no animations,
+     so headless Chrome can finish (Chrome 159 hung on an endless animation, Dec 16 2026) */
+  if (/[?&]weekly=/.test(location.search)) document.documentElement.classList.add("report-mode");</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>SoleSight — AI reorder reports for sneaker shops</title>
@@ -17,7 +20,7 @@
   <meta property="og:image" content="https://solesight.xyz/og.png" />
   <meta property="og:url" content="https://solesight.xyz/" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="styles.css?v=74" />
+  <link rel="stylesheet" href="styles.css?v=76" />
 </head>
 <body>
   <a href="#top" class="skip-link">Skip to content</a>
@@ -612,7 +615,7 @@ score = % of all recorded daily raw scores below it</pre>
 
   <script src="app.js?v=70"></script>
   <script src="config.js?v=1"></script>
-  <script src="boutique.js?v=33"></script>
+  <script src="boutique.js?v=36"></script>
   <script src="service.js?v=3"></script>
   <script src="account.js?v=1"></script>
   <script src="ask.js?v=2"></script>

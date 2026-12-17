@@ -509,7 +509,15 @@ function bqAnalyze(rows, myStore) {
     const compPrice = bqMedian((sameComps.length ? sameComps : comps.filter((c) => c.comparable)).map((c) => c.price));
     const outPool = comps.some((c) => c.same) ? comps.filter((c) => c.same) : comps;
     const storesOf = (xs) => new Set(xs.map((c) => c.store)).size;
-    return { ...e, verdict: v, sizes, missingSizes, colorways, mineCw, toAdd, comps, myPrice, myPriceOdd, compPrice, compBasis,
+    // in demand, but nothing to buy: every size it sells in is covered and none of the market's
+    // hot sizes is missing. "Reorder" next to a wall of "Heavy" sizes reads as a mistake (a dry
+    // run, Dec 16 2026: Air Jordan 1 Low, 88 pairs, 13 sizes heavy, no size low, said Reorder)
+    let verdict = v;
+    if (v.key === "reorder" && !window.BQ_PUBLIC && !missingSizes.length
+        && !sizes.some((z) => z.verdict === "restock")) {
+      verdict = { key: "hold", label: "Hold", why: `${v.why} — in demand, but you're stocked in every size that sells` };
+    }
+    return { ...e, verdict, sizes, missingSizes, colorways, mineCw, toAdd, comps, myPrice, myPriceOdd, compPrice, compBasis,
              soldOutAt: storesOf(outPool.filter((c) => c.left === 0)), compStores: storesOf(outPool) };
   });
   const order = { reorder: 0, hold: 1, "hold-off": 2, markdown: 3 };
@@ -556,7 +564,7 @@ function bqRender(rep) {
           <span class="bq-why">${esc(e.verdict.why)}</span>
           <button class="bq-buybtn" data-buy="${e.m.slug}" type="button">Buy prices →</button></div>
         <h4 class="bq-name" data-slug="${e.m.slug}">${esc(e.m.name)}</h4>
-        <div class="bq-meta">${window.BQ_PUBLIC ? `${e.sizes.filter((z) => z.qty).length} of ${e.sizes.length} sizes in stock on your site` : `${e.units} pairs in stock · matched by ${e.how}`}${e.sold != null ? ` · ${e.sold} sold` : ""}${e.m.resale_premium ? ` · resells at ${e.m.resale_premium.toFixed(1)}× retail` : ""}</div>
+        <div class="bq-meta">${window.BQ_PUBLIC ? `${e.sizes.filter((z) => z.qty).length} of ${e.sizes.length} sizes in stock on your site` : `${e.units} ${e.units === 1 ? "pair" : "pairs"} in stock · matched by ${e.how}`}${e.sold != null ? ` · ${e.sold} sold` : ""}${e.m.resale_premium ? ` · resells at ${e.m.resale_premium.toFixed(1)}× retail` : ""}</div>
         ${e.sizes.length ? `<div class="bq-sizes">${e.sizes.map((s) => `
           <span class="bq-size ${s.verdict}" title="Demand ${Math.round(s.score * 100)}/100 · ${s.base === "shoe" ? "this shoe's sell-outs by size" : s.base === "market" ? "sell-outs by size, all shoes" : "typical size curve"}${s.seen ? ` · ${s.seen} tracked store listing${s.seen === 1 ? "" : "s"}` : ""}${s.ask ? ` · eBay ask $${Math.round(s.ask)}` : ""}">
             <b>${s.size}</b><small>${window.BQ_PUBLIC ? (s.qty ? "in stock" : "sold out") : s.qty} · ${lbl[s.verdict]}</small></span>`).join("")}</div>` : ""}
@@ -581,6 +589,7 @@ function bqRender(rep) {
       <span class="bq-fine">Based on tonight's index (${new Date(DATA.generated_at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}).
         Size advice starts from ${bqBaseText(bqSizeBase(null))}, using each shoe's own sell-outs once it has
         ${DATA.sizes && DATA.sizes.min_sales ? DATA.sizes.min_sales : 20}+, and is adjusted by its resale prices by size — guidance, not exact quantities${rep.out.some((e) => e.sold != null) || window.BQ_PUBLIC ? "" : ". Add a units-sold column to make it specific to your store"}.</span></div>
+    ${bqThisWeek(rep)}
     ${bqOverview(rep)}
     ${bqSoldBlock(rep)}
     ${bqLocalBlock(rep)}
@@ -709,6 +718,30 @@ function bqShelfBlock(rep) {
       <div><b>${esc(r.m.name)}</b><ul>${r.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div></div>`).join("")}</div>`;
 }
 
+/* "This week": the three or four things to do, first thing in the report (a Monday reader
+   shouldn't have to dig through every shoe to find them) */
+function bqThisWeek(rep) {
+  const items = [];
+  const list = (xs) => xs.length <= 2 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+  rep.out.filter((e) => e.verdict.key === "reorder").slice(0, 2).forEach((e) => {
+    const low = e.sizes.filter((z) => z.verdict === "restock").map((z) => z.size);
+    const add = (e.missingSizes || []).slice(0, 4);
+    const sizes = [...new Set([...low, ...add])].sort((x, y) => x - y).slice(0, 6);
+    items.push(`<li><b>Reorder ${esc(e.m.name)}</b>${sizes.length ? ` in ${window.BQ_PUBLIC ? "sold-out " : ""}sizes ${list(sizes)}` : ""}.
+      <span>Hype ${e.m.hype ?? "–"}${e.m.stage ? `, ${e.m.stage}` : ""}${window.BQ_PUBLIC ? "" : `; you have ${e.units} ${e.units === 1 ? "pair" : "pairs"}`}.</span></li>`);
+  });
+  const slow = rep.out.filter((e) => e.verdict.key === "markdown").sort((x, y) => y.units - x.units)[0]
+    || rep.out.filter((e) => e.verdict.key === "hold-off").sort((x, y) => y.units - x.units)[0];
+  if (slow) items.push(`<li><b>${slow.verdict.key === "markdown" ? "Consider a markdown on" : "Don't reorder"} ${esc(slow.m.name)}</b>.
+      <span>Hype ${slow.m.hype ?? "–"}${slow.m.stage ? `, ${slow.m.stage}` : ""}${window.BQ_PUBLIC ? "" : `; ${slow.units} ${slow.units === 1 ? "pair" : "pairs"} on hand`}.</span></li>`);
+  const miss = (rep.missing || [])[0];
+  if (miss) items.push(`<li><b>Think about stocking ${esc(miss.name)}</b>, which you don't carry.
+      <span>Hype ${miss.hype ?? "–"}${miss.stage ? `, ${miss.stage}` : ""}.</span></li>`);
+  if (!items.length) return "";
+  return `<div class="bq-week"><h3>This week</h3><ol>${items.join("")}</ol>
+    <p class="bq-fine">The details for every shoe follow.</p></div>`;
+}
+
 function bqOverview(rep) {
   if (!rep.overview.length) return "";
   const anyGap = rep.overview.some((b) => b.gap != null);
@@ -757,10 +790,12 @@ function bqShrinkImages() {
     } catch (_) { /* cross-origin image: leave it */ }
   });
 }
-function bqBeforePrint() {
+function bqBeforePrint(expand = true) {
   if (!BQ_LAST || PAGE !== "boutiques") return;
   document.body.classList.add("printing-bq");
-  BQ_OPENED = $$("#bq-out details:not([open])");
+  // the Monday report keeps every competitor list closed to its one-line summary: opened, they
+  // took a 21-shoe report to 85 pages (dry run, Dec 16 2026). Save as PDF on the site opens all.
+  BQ_OPENED = expand === false ? [] : $$("#bq-out details:not([open])");
   BQ_OPENED.forEach((d) => (d.open = true));
   bqShrinkImages();
   bqPrintHead();
@@ -827,6 +862,14 @@ function bqSummary() {
     colorways_to_add: r.out.flatMap((e) => (e.toAdd || []).map((c) => ({ shoe: e.m.name, name: c.name, d: bqCwDemand(c) })))
       .sort((a, b) => b.d - a.d).slice(0, 3).map((x) => `${x.shoe} ${x.name}`),
     sold_fast_near: !!(r.sold && r.sold.key === "near"),
+    // every shoe's advice, for the pilot scorecard (scripts/pilot.py) to check against what sold
+    advice: r.out.map((e) => ({
+      slug: e.m.slug, name: e.m.name, verdict: e.verdict.key, units: window.BQ_PUBLIC ? null : e.units,
+      restock: [...new Set([...e.sizes.filter((z) => z.verdict === "restock").map((z) => String(z.size)),
+                            ...(e.missingSizes || []).map(String)])],
+      heavy: e.sizes.filter((z) => z.verdict === "heavy").map((z) => String(z.size)),
+    })),
+    not_carried: (r.missing || []).slice(0, 10).map((m) => m.slug),
   };
 }
 async function bqWeeklyMode() {
@@ -841,7 +884,13 @@ async function bqWeeklyMode() {
   if (q.get("public")) window.BQ_PUBLIC = true;
   const text = await fetch(path).then((r) => r.text());
   bqLoadText(text);
-  bqBeforePrint();
+  // photos must have loaded before bqBeforePrint shrinks them for the PDF: unshrunk, a 20-page
+  // report was 27 MB, over Gmail's 25 MB limit (dry run, Dec 16 2026)
+  const imgs = $$("#bq-out img");
+  imgs.forEach((im) => { im.loading = "eager"; });
+  await Promise.all(imgs.map((im) => (im.complete ? null
+    : new Promise((done) => { im.addEventListener("load", done); im.addEventListener("error", done); setTimeout(done, 8000); }))));
+  bqBeforePrint(false);
   const out = document.createElement("script");
   out.type = "application/json"; out.id = "bq-summary";
   out.textContent = JSON.stringify(bqSummary());
