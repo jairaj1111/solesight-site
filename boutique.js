@@ -192,15 +192,29 @@ function bqSizeScores(m, global) {
 
 /* ---------- verdicts ---------- */
 const BQ_HOT = new Set(["peaking", "heating", "emerging"]);
+// everyday shoes shops keep on the wall year-round: low buzz doesn't mean they stopped selling
+// (dry run, Dec 2026: Chuck 70 and Hoka Clifton 9 came out "mark down" on hype alone)
+function bqStaple(m) {
+  return m.staple || (["lifestyle", "running", "skate"].includes(m.category) && m.retail && m.retail <= 180
+    && (m.stores_stocking ?? 0) >= 8);
+}
 function bqShoeVerdict(m, units) {
-  const h = m.hype ?? 0;
+  // the call uses the shoe's 3-day score, so a one-day spike (or dip) doesn't decide it
+  const h = m.hype_3d ?? m.hype ?? 0;
+  const score = m.hype_3d != null && Math.abs(m.hype_3d - (m.hype ?? 0)) >= 15
+    ? `Hype ${m.hype} today, ${h} over 3 days` : `Hype ${h}`;
+  const wk = m.hype_delta_7d ? `, ${fmtSigned(m.hype_delta_7d, "")} this week` : "";
   if (h >= 70 || (BQ_HOT.has(m.stage) && h >= 50))
-    return { key: "reorder", label: "Reorder", why: `Hype ${h}${m.stage ? `, ${m.stage}` : ""}${m.hype_delta_7d ? `, ${fmtSigned(m.hype_delta_7d, "")} this week` : ""}` };
-  if (h < 40 || (m.stage === "cooling" && h < 60))
+    return { key: "reorder", label: "Reorder", why: `${score}${m.stage ? `, ${m.stage}` : ""}${wk}` };
+  if (h < 40 || (m.stage === "cooling" && h < 60)) {
+    if (bqStaple(m))
+      return { key: "hold", label: "Hold", why: `${score}${m.stage ? `, ${m.stage}` : ""} — but it's an everyday `
+        + `seller${m.stores_stocking >= 8 ? ` (${m.stores_stocking} tracked shops carry it)` : ""}: keep your usual depth, don't add more` };
     return { key: units >= 10 && !window.BQ_PUBLIC ? "markdown" : "hold-off",
              label: units >= 10 && !window.BQ_PUBLIC ? "Consider a markdown" : "Don't reorder",
-             why: `Hype ${h}${m.stage ? `, ${m.stage}` : ""} — sell through what you have` };
-  return { key: "hold", label: "Hold", why: `Hype ${h}, steady — keep your current depth` };
+             why: `${score}${m.stage ? `, ${m.stage}` : ""} — sell through what you have` };
+  }
+  return { key: "hold", label: "Hold", why: `${score}, steady — keep your current depth` };
 }
 function bqSizeVerdict(shoeKey, qty, sc) {
   const hotSize = sc.score >= 0.6 || sc.top, coldSize = sc.score < 0.4 && !sc.top;
@@ -412,7 +426,7 @@ function bqShelfRecs(carried, myStore, n = 8, state = "") {
   const q = (f) => mine[Math.round(f * (mine.length - 1))];
   const range = mine.length >= 3 ? [q(0.25), q(0.75)] : null;
   const recs = DATA.models
-    .filter((m) => !carried.has(m.slug) && (m.hype ?? 0) >= 40 && m.stage !== "cooling")
+    .filter((m) => !carried.has(m.slug) && (m.hype_3d ?? m.hype ?? 0) >= 40 && m.stage !== "cooling")
     .map((m) => {
       const carriers = stores.filter((d) => shelves[d].has(m.slug)).length;
       const nearHave = near.filter((x) => shelves[x.d].has(m.slug));
@@ -424,7 +438,7 @@ function bqShelfRecs(carried, myStore, n = 8, state = "") {
       const inRange = !!(range && p && p >= range[0] / 1.2 && p <= range[1] * 1.2);
       const fit = !range || !p ? 0.5 : inRange ? 1
         : Math.max(0, 1 - Math.abs(Math.log(p / (p < range[0] ? range[0] / 1.2 : range[1] * 1.2))));
-      const score = BQ_REC_W.peer * peer + BQ_REC_W.level * (m.hype ?? 0) / 100 + BQ_REC_W.rise * rise
+      const score = BQ_REC_W.peer * peer + BQ_REC_W.level * (m.hype_3d ?? m.hype ?? 0) / 100 + BQ_REC_W.rise * rise
         + BQ_REC_W.margin * margin + BQ_REC_W.fit * fit;
       const why = [];
       if (similar && nearHave.length) why.push(`${nearHave.length} of the ${near.length} shops most like yours carry it`);
