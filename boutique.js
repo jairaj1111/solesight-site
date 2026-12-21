@@ -37,45 +37,117 @@ function bqParseCSV(text) {
 
 const BQ_COLS = {
   handle: ["handle"],
-  title: ["title", "product", "product name", "name", "item", "description"],
-  sku: ["variant sku", "sku", "style code", "style", "barcode"],
-  size: ["size"],
+  title: ["title", "product", "product name", "product title", "item name", "name", "item", "description"],
+  sku: ["variant sku", "product variant sku", "sku", "custom sku", "manufact. sku", "style code", "style",
+        "product code", "supplier_code", "upc", "barcode"],
+  size: ["size", "us size", "shoe size"],
   color: ["colorway", "color", "colour"],
-  qty: ["available", "on hand", "variant inventory qty", "inventory", "quantity", "qty", "stock", "on_hand"],
-  sold: ["sold", "units sold", "sold_30d", "sold 30d", "sales", "sold last 30 days"],
-  price: ["variant price", "price", "your price", "selling price", "retail price"],
+  // inventory counts. Square ("Current Quantity <location>") and Lightspeed X ("inventory_<outlet>")
+  // put one column per location: those are summed in bqQty
+  qty: ["available", "on hand", "variant inventory qty", "quantity on hand", "qty on hand", "inventory",
+        "quantity", "qty.", "qty", "stock", "on_hand", "remaining"],
+  sold: ["sold", "units sold", "net items sold", "items sold", "quantity sold", "qty sold", "qty. sold",
+         "net quantity", "sold_30d", "sold 30d", "sales", "sold last 30 days"],
+  price: ["variant price", "price", "your price", "selling price", "retail price", "retail_price", "default price"],
 };
 const bqPick = (row, key) => {
   for (const k of BQ_COLS[key]) if (row[k] != null && row[k] !== "") return row[k];
   return "";
 };
+const bqNum = (v) => parseFloat(String(v).replace(/[$,\s]/g, ""));
 const bqSize = (v) => {
   const m = String(v).match(/(\d{1,2}(?:\.5)?)/);
   return m ? String(parseFloat(m[1])) : null;
 };
+// a size inside a name, only where it's unmistakably one ("Dunk Low Panda - 10.5", "… / 9",
+// "Size 11", "Sz 8"); a bare number at the end is usually the model ("Air Jordan 11")
+const bqSizeIn = (s) => {
+  const m = String(s || "").match(/\b(?:size|sz|us|men'?s)\s*:?\s*(\d{1,2}(?:\.5)?)\b/i)
+    || String(s || "").match(/(?:\s[-\/|]\s*|,\s*)(\d{1,2}(?:\.5)?)\s*$/);
+  return m ? String(parseFloat(m[1])) : null;
+};
+const BQ_INV_PREFIX = [/^current quantity\b/, /^inventory_/, /^qty on hand\b/, /^on hand\b/];
+// one file's kind: an inventory export, or a sales report (units sold, no stock counts)
+function bqSheetKind(raw) {
+  const head = Object.keys(raw[0] || {});
+  const has = (k) => head.includes(k);
+  const invCol = ["available", "on hand", "variant inventory qty", "quantity on hand", "qty on hand", "inventory",
+                  "stock", "on_hand", "remaining"].some(has) || head.some((h) => BQ_INV_PREFIX.some((re) => re.test(h)));
+  const salesCol = ["net items sold", "items sold", "units sold", "quantity sold", "qty sold", "net quantity",
+                    "gross sales", "net sales", "total sales"].some(has);
+  return salesCol && !invCol ? "sales" : "inventory";
+}
+function bqQty(r) {
+  const per = Object.keys(r).filter((h) => BQ_INV_PREFIX.some((re) => re.test(h)) && r[h] !== "");
+  if (per.length && !("available" in r) && !("variant inventory qty" in r))
+    return per.reduce((a, h) => a + (bqNum(r[h]) || 0), 0);
+  return bqNum(bqPick(r, "qty"));
+}
 
-/* Normalize a sheet (Shopify products export, Shopify inventory export or a
-   simple sheet) into [{title, sku, size, color, qty, sold}]. */
+/* Normalize a sheet into [{title, sku, size, color, qty, sold, price}]. Reads Shopify (products or
+   inventory export, "Sales by product variant" report), Square (item library, item sales),
+   Lightspeed R and X (item / product exports), Clover (inventory export) and simple sheets.
+   A sales report's rows have qty null and only count toward units sold. */
 function bqRows(raw) {
+  const sales = bqSheetKind(raw) === "sales";
   let lastTitle = {};
   return raw.map((r) => {
     const handle = bqPick(r, "handle");
     let title = bqPick(r, "title");
     if (title) lastTitle[handle] = title; else title = lastTitle[handle] || handle.replace(/-/g, " ");
     let size = bqPick(r, "size"), color = bqPick(r, "color");
-    for (const n of [1, 2, 3]) {   // Shopify "Option1 Name / Option1 Value"
-      const name = (r[`option${n} name`] || "").toLowerCase(), val = r[`option${n} value`] || "";
+    // option name/value pairs: Shopify "Option1 Name/Value", Square "Option Name 1/Option Value 1",
+    // Lightspeed X "variant_option_one_name/value"
+    const pairs = [];
+    for (const n of [1, 2, 3]) pairs.push([r[`option${n} name`], r[`option${n} value`]], [r[`option name ${n}`], r[`option value ${n}`]]);
+    for (const n of ["one", "two", "three"]) pairs.push([r[`variant_option_${n}_name`], r[`variant_option_${n}_value`]]);
+    for (const [nm, val] of pairs) {
       if (!val) continue;
+      const name = String(nm || "").toLowerCase();
       if (!size && name.includes("size")) size = val;
       else if (!color && /colou?r/.test(name)) color = val;
     }
-    const qty = parseFloat(bqPick(r, "qty"));
-    const sold = parseFloat(bqPick(r, "sold"));
-    const price = parseFloat(String(bqPick(r, "price")).replace(/[$,]/g, ""));
+    // a variant's own name: Square "Variation Name", Shopify reports "Product variant title" ("10 / Black")
+    const variant = r["variation name"] || r["product variant title"] || r["variant title"] || r["price point name"] || "";
+    if (!size && variant) {
+      const first = variant.split("/")[0].trim();
+      if (/^(?:us\s*|m\s*)?\d{1,2}(?:\.5)?\s*(?:m|us)?$/i.test(first)) size = first;
+      else size = bqSizeIn(variant) || "";
+      if (!color && variant.includes("/")) color = variant.split("/").slice(1).join("/").trim();
+    }
+    // Lightspeed R "Attribute 1/2" have no names: the numeric one is the size
+    if (!size) for (const a of ["attribute 1", "attribute 2", "attribute 3"]) if (/^\d{1,2}(\.5)?$/.test((r[a] || "").trim())) { size = r[a]; break; }
+    if (!size) size = bqSizeIn(title) || "";
+    const qty = sales ? NaN : bqQty(r);
+    let sold = bqNum(bqPick(r, "sold"));
+    if (sales && isNaN(sold)) sold = bqNum(r["qty"] ?? r["quantity"] ?? "");
+    const price = bqNum(bqPick(r, "price"));
     return { title, sku: bqPick(r, "sku"), size: bqSize(size), color,
              qty: isNaN(qty) ? null : Math.max(0, qty), sold: isNaN(sold) ? null : sold,
              price: isNaN(price) || price <= 0 ? null : price };
   }).filter((r) => r.title);
+}
+
+/* Several files at once (an inventory export plus a sales report): units sold are added to the
+   inventory row with the same SKU, else the same name and size; the rest stay as sales-only rows. */
+function bqMergeRows(sets) {
+  const inv = [], sales = [];
+  sets.forEach((rows) => rows.forEach((r) => (r.qty == null && r.sold != null ? sales : inv).push(r)));
+  const key = (r) => `${String(r.title).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()}|${r.size || ""}`;
+  const bySku = new Map(), byName = new Map();
+  inv.forEach((r) => { if (r.sku) bySku.set(bqNorm(r.sku), r); byName.set(key(r), r); });
+  const left = [];
+  sales.forEach((s) => {
+    const hit = (s.sku && bySku.get(bqNorm(s.sku))) || byName.get(key(s));
+    if (hit) hit.sold = (hit.sold || 0) + s.sold; else left.push(s);
+  });
+  return [...inv, ...left];
+}
+// the merged rows as one plain CSV: what's saved for the Monday email
+function bqRowsToCSV(rows) {
+  const q = (v) => (v == null ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
+  return ["title,sku,size,color,qty,sold,price",
+          ...rows.map((r) => [r.title, r.sku, r.size, r.color, r.qty, r.sold, r.price].map(q).join(","))].join("\n");
 }
 
 /* ---------- matching to tracked shoes ---------- */
@@ -216,10 +288,26 @@ function bqShoeVerdict(m, units) {
   }
   return { key: "hold", label: "Hold", why: `${score}, steady — keep your current depth` };
 }
-function bqSizeVerdict(shoeKey, qty, sc) {
+/* The shop's own units sold (a sales report or a "sold" column) adjust the market call:
+   selling through at this store beats cooling buzz, and none sold beats hot buzz elsewhere. */
+function bqSalesVerdict(v, e) {
+  if (window.BQ_PUBLIC || e.sold == null) return v;
+  const st = e.sold / Math.max(1, e.sold + e.units);   // share of the shoe that sold
+  const yours = `you sold ${e.sold} and have ${e.units} left`;
+  if (v.key === "reorder" && e.sold === 0 && e.units >= 6)
+    return { key: "hold", label: "Hold", why: `${v.why} — hot elsewhere, but ${yours}` };
+  if ((v.key === "hold-off" || v.key === "markdown") && e.sold >= 4 && st >= 0.4)
+    return { key: "hold", label: "Hold", why: `${v.why.split(" — ")[0]} — cooling online, but selling at your store: ${yours}` };
+  if (v.key === "hold" && e.sold >= 4 && st >= 0.5)
+    return { key: "reorder", label: "Reorder", why: `${v.why.split(" — ")[0]} — selling through at your store: ${yours}` };
+  return v;
+}
+function bqSizeVerdict(shoeKey, qty, sc, soldHere) {
   const hotSize = sc.score >= 0.6 || sc.top, coldSize = sc.score < 0.4 && !sc.top;
   // public-shelf report: we only know in stock (1) or sold out (0), not counts
   if (window.BQ_PUBLIC) return shoeKey === "reorder" && hotSize && !qty ? "restock" : "ok";
+  // the shop's own sales outrank the market's size curve: a size it sold more of than it has left
+  if ((soldHere ?? 0) >= 2 && (qty ?? 0) < soldHere && shoeKey !== "hold-off" && shoeKey !== "markdown") return "restock";
   if (shoeKey === "reorder" && hotSize && (qty ?? 0) <= 1) return "restock";
   if ((qty ?? 0) >= 3 && (coldSize || shoeKey !== "reorder")) return "heavy";
   return "ok";
@@ -464,7 +552,13 @@ function bqAnalyze(rows, myStore) {
   rows.forEach((r) => {
     const hit = bqMatch(r, index);
     if (!hit) { untracked.set(r.title, (untracked.get(r.title) || 0) + (r.qty || 0)); return; }
-    const e = shoes.get(hit.m.slug) || { m: hit.m, how: hit.how, sizes: {}, colors: new Set(), units: 0, sold: null, prices: [], cws: new Map() };
+    const e = shoes.get(hit.m.slug) || { m: hit.m, how: hit.how, sizes: {}, colors: new Set(), units: 0, sold: null, prices: [], cws: new Map(), soldSizes: {}, inv: false };
+    if (r.sold != null && r.size) e.soldSizes[r.size] = (e.soldSizes[r.size] || 0) + r.sold;
+    if (r.qty == null && r.sold != null) {   // a sales report's row: units sold, no stock count
+      e.sold = (e.sold || 0) + r.sold;
+      shoes.set(hit.m.slug, e);
+      return;
+    }
     const code = bqStyleCode(r.sku, hit.m.brand) || bqStyleCode(r.title, hit.m.brand);
     if (code || r.color) {
       const k = code || [...bqNameKey(r.color)].sort().join(" ");
@@ -472,6 +566,7 @@ function bqAnalyze(rows, myStore) {
       x.code = x.code || code; x.name = x.name || r.color || null; x.units += r.qty || 0;
       e.cws.set(k, x);
     }
+    e.inv = true;
     if (r.price) e.prices.push(r.price);
     if (r.size) e.sizes[r.size] = (e.sizes[r.size] || 0) + (r.qty || 0);
     if (r.color) e.colors.add(r.color);
@@ -479,12 +574,15 @@ function bqAnalyze(rows, myStore) {
     if (r.sold != null) e.sold = (e.sold || 0) + r.sold;
     shoes.set(hit.m.slug, e);
   });
+  // a size the shop sold but has no inventory row for is sold out there (when the shoe is in the inventory file)
+  shoes.forEach((e) => { if (e.inv) Object.keys(e.soldSizes).forEach((z) => { if (!(z in e.sizes)) e.sizes[z] = 0; }); });
   const out = [...shoes.values()].map((e) => {
-    const v = bqShoeVerdict(e.m, e.units);
+    const v = bqSalesVerdict(bqShoeVerdict(e.m, e.units), e);
     const scoreOf = bqSizeScores(e.m, global);
     const sizes = Object.keys(e.sizes).sort((a, b) => a - b).map((sz) => {
       const sc = scoreOf(sz);
-      return { size: sz, qty: e.sizes[sz], ...sc, verdict: bqSizeVerdict(v.key, e.sizes[sz], sc) };
+      return { size: sz, qty: e.sizes[sz], sold: e.soldSizes[sz] ?? null, ...sc,
+               verdict: bqSizeVerdict(v.key, e.sizes[sz], sc, e.soldSizes[sz]) };
     });
     // the market's hottest sizes the store doesn't stock at all
     const missingSizes = v.key === "reorder"
@@ -527,9 +625,16 @@ function bqAnalyze(rows, myStore) {
     // hot sizes is missing. "Reorder" next to a wall of "Heavy" sizes reads as a mistake (a dry
     // run, Dec 16 2026: Air Jordan 1 Low, 88 pairs, 13 sizes heavy, no size low, said Reorder)
     let verdict = v;
-    if (v.key === "reorder" && !window.BQ_PUBLIC && !missingSizes.length
-        && !sizes.some((z) => z.verdict === "restock")) {
+    const low = [...sizes.filter((z) => z.verdict === "restock").map((z) => z.size), ...missingSizes];
+    const heavy = sizes.filter((z) => z.verdict === "heavy").length;
+    if (v.key === "reorder" && !window.BQ_PUBLIC && !low.length) {
       verdict = { key: "hold", label: "Hold", why: `${v.why} — in demand, but you're stocked in every size that sells` };
+    } else if (v.key === "reorder" && !window.BQ_PUBLIC && (heavy > low.length || e.units >= 12 * low.length)) {
+      // deep overall with a few gaps (dry run, Dec 2026: Air Max 95, 54 pairs, said Reorder):
+      // the call is to fill those sizes, not to buy the shoe again
+      const few = low.length === 1 ? `size ${low[0]}` : `sizes ${low.slice(0, -1).join(", ")} and ${low[low.length - 1]}`;
+      verdict = { key: "hold", label: `Hold · refill ${low.length === 1 ? "1 size" : low.length + " sizes"}`,
+                  why: `${v.why} — you have ${e.units} pairs; just refill ${few}` };
     }
     return { ...e, verdict, sizes, missingSizes, colorways, mineCw, toAdd, comps, myPrice, myPriceOdd, compPrice, compBasis,
              soldOutAt: storesOf(outPool.filter((c) => c.left === 0)), compStores: storesOf(outPool) };
@@ -554,9 +659,12 @@ function bqAnalyze(rows, myStore) {
   });
   const overview = Object.values(byStore).sort((a, b) => b.shoes - a.shoes || b.inStock - a.inStock)
     .map((b) => ({ ...b, gap: bqMedian(b.gaps) }));
-  BQ_LAST = { out, untracked: [...untracked.entries()], missing, shelf, rows: rows.length, overview, myStore, state };
-  BQ_LAST.sold = bqSoldFast(BQ_LAST);
-  return BQ_LAST;
+  // returned, not kept: the homepage's sample preview (service.js) runs this too, and when it set
+  // BQ_LAST it replaced the shop's own report — so the Monday summary and the pilot's saved advice
+  // described the sample store (found Dec 21 2026). bqRerender keeps the shop's.
+  const rep = { out, untracked: [...untracked.entries()], missing, shelf, rows: rows.length, overview, myStore, state };
+  rep.sold = bqSoldFast(rep);
+  return rep;
 }
 
 function bqRender(rep) {
@@ -602,7 +710,7 @@ function bqRender(rep) {
       <button class="btn btn-ghost" id="bq-dl">Download as CSV</button>
       <span class="bq-fine">Based on tonight's index (${new Date(DATA.generated_at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}).
         Size advice starts from ${bqBaseText(bqSizeBase(null))}, using each shoe's own sell-outs once it has
-        ${DATA.sizes && DATA.sizes.min_sales ? DATA.sizes.min_sales : 20}+, and is adjusted by its resale prices by size — guidance, not exact quantities${rep.out.some((e) => e.sold != null) || window.BQ_PUBLIC ? "" : ". Add a units-sold column to make it specific to your store"}.</span></div>
+        ${DATA.sizes && DATA.sizes.min_sales ? DATA.sizes.min_sales : 20}+, and is adjusted by its resale prices by size — guidance, not exact quantities${rep.out.some((e) => e.sold != null) || window.BQ_PUBLIC ? "" : ". Add a sales report (or a units-sold column) to make it specific to your store"}.</span></div>
     ${bqThisWeek(rep)}
     ${bqOverview(rep)}
     ${bqSoldBlock(rep)}
@@ -856,8 +964,47 @@ function bqDownload() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-function bqRerender() { if (BQ_ROWS) bqRender(bqAnalyze(BQ_ROWS, ($("#bq-store") || {}).value || "")); }
+function bqRerender() {
+  if (!BQ_ROWS) return;
+  BQ_LAST = bqAnalyze(BQ_ROWS, ($("#bq-store") || {}).value || "");
+  bqRender(BQ_LAST);
+}
 function bqLoadText(text) { BQ_TEXT = text; BQ_ROWS = bqRows(bqParseCSV(text)); bqRerender(); }
+
+/* Excel files (Square and Clover export .xlsx by default) are read in the browser with SheetJS,
+   served from this site (vendor/), so the file never leaves the shop's computer. */
+let BQ_XLSX = null;
+function bqXlsx() {
+  return BQ_XLSX || (BQ_XLSX = new Promise((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = "vendor/xlsx.full.min.js"; s.onload = () => ok(window.XLSX); s.onerror = fail;
+    document.head.appendChild(s);
+  }));
+}
+async function bqFileText(f) {
+  if (!/\.(xlsx|xls|xlsm|numbers)$/i.test(f.name)) return f.text();
+  const X = await bqXlsx();
+  const wb = X.read(await f.arrayBuffer(), { type: "array" });
+  // the sheet with the most rows (Square's export has a single "Items" sheet; others put notes first)
+  const name = wb.SheetNames.map((n) => [n, X.utils.sheet_to_json(wb.Sheets[n], { header: 1 }).length])
+    .sort((a, b) => b[1] - a[1])[0][0];
+  return X.utils.sheet_to_csv(wb.Sheets[name]);
+}
+/* One or more files: an inventory export, optionally with a sales report for units sold. */
+async function bqLoadFiles(files) {
+  files = [...files].filter(Boolean);
+  if (!files.length) return;
+  BQ_FILENAME = files.map((f) => f.name).join(" + ");
+  const texts = await Promise.all(files.map(bqFileText));
+  if (texts.length === 1 && !/\.(xlsx|xls|xlsm|numbers)$/i.test(files[0].name)) return bqLoadText(texts[0]);
+  const rows = bqMergeRows(texts.map((t) => bqRows(bqParseCSV(t))));
+  BQ_TEXT = bqRowsToCSV(rows);
+  BQ_ROWS = bqRows(bqParseCSV(BQ_TEXT));
+  const note = $("#bq-drop span");
+  if (note && !rows.some((r) => r.qty != null))
+    note.textContent = "That looks like a sales report only — add your inventory export too (you can drop both at once)";
+  bqRerender();
+}
 
 /* Weekly email mode: scripts/weekly_reports.py opens
    boutiques.html?weekly=<csv path>&store=<domain> headlessly, prints it to PDF
@@ -1079,7 +1226,10 @@ function initBoutique() {
   initDropPlan();
   const drop = $("#bq-drop"), file = $("#bq-file");
   if (!drop || !file) return;
-  const read = (f) => { if (f) { BQ_FILENAME = f.name; f.text().then(bqLoadText); } };
+  const read = (fs) => bqLoadFiles(fs).catch(() => {
+    const note = $("#bq-drop span");
+    if (note) note.textContent = "Couldn't read that file — export it as CSV and try again";
+  });
   const pick = $("#bq-store");
   if (pick) {
     const stores = new Set();
@@ -1098,10 +1248,10 @@ function initBoutique() {
     stPick.innerHTML = `<option value="">Pick your state</option>` + BQ_STATES.map((x) => `<option>${x}</option>`).join("");
     stPick.onchange = bqRerender;
   }
-  file.onchange = () => read(file.files[0]);
+  file.onchange = () => read(file.files);
   ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
   ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
-  drop.addEventListener("drop", (e) => read(e.dataTransfer.files[0]));
+  drop.addEventListener("drop", (e) => read(e.dataTransfer.files));
   $("#bq-sample").onclick = () => fetch("sample-inventory.csv").then((r) => r.text()).then((t) => { BQ_FILENAME = "sample-inventory.csv"; bqLoadText(t); });
   bqWeeklyMode();
   // "See a sample report" links (boutiques.html?sample=1) open with the sample store loaded
