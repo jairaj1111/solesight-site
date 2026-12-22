@@ -1917,3 +1917,15 @@ html, body { overflow-x: hidden; }
 .bq-week li span { color: var(--ink-3); font-size: .9em; }
 .bq-week .bq-fine { margin: 10px 0 0; }
 @media print { body.printing-bq .bq-week { break-inside: avoid; } }
+.bq-week ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.bq-last { border-left-color: var(--ink); background: #F6F4EF; }
+.bq-week-total { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed var(--line, #ccc); }
+.bq-order { background: #F4FBDD; padding: 6px 10px; border-radius: 4px; }
+.bq-size.skip { opacity: .55; }
+.bq-size.out { opacity: .75; }
+
+/* size runs on a shoe card: men's / women's / grade school / little kids */
+.bq-run { display: flex; flex-direction: column; justify-content: center; min-width: 84px; padding: 7px 4px 7px 0;
+  font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); }
+.bq-run small { font-size: .66rem; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--ink-3); }
+.bq-sizes + .bq-sizes { margin-top: 6px; }

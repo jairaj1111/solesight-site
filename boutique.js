@@ -55,10 +55,43 @@ const bqPick = (row, key) => {
   return "";
 };
 const bqNum = (v) => parseFloat(String(v).replace(/[$,\s]/g, ""));
-const bqSize = (v) => {
-  const m = String(v).match(/(\d{1,2}(?:\.5)?)/);
-  return m ? String(parseFloat(m[1])) : null;
+/* Sizes come in four runs, kept apart so a kid's 5Y isn't read as a men's 5: men's "9.5",
+   women's "W8", grade school "5Y" and little kids / toddler "11C". A plain number takes its run
+   from the product title ("Air Jordan 1 Low (GS)" size 5 -> "5Y"); "M 9.5 / W 11" is men's.
+   Same rules as us_mens in solesight/insights/sizes.py, which keeps only the men's run. */
+const BQ_WOMENS_TITLE = /\b(women'?s|womens|wmns|w)\b|\(w\)/i;
+const BQ_KIDS_TITLE = /\b(gs|ps|td|big kids?|little kids?|grade school|pre-?school|toddler|infant|youth|kids)\b|\((gs|ps|td)\)/i;
+const BQ_TODDLER = /\b(td|toddler|infant)\b/i;
+function bqFitOf(title) {
+  const t = String(title || "");
+  if (BQ_KIDS_TITLE.test(t)) return BQ_TODDLER.test(t) ? "c" : /\b(gs|grade school|big kids?|youth)\b/i.test(t) ? "y" : "k";
+  return BQ_WOMENS_TITLE.test(t) ? "w" : "m";
+}
+const bqSizeKey = (fit, n) => {
+  if (fit === "k") fit = n >= 8 ? "c" : "y";        // kids' without a letter: 10.5C-3Y run, then 3.5Y-7Y
+  return fit === "w" ? `W${n}` : fit === "y" ? `${n}Y` : fit === "c" ? `${n}C` : String(n);
 };
+const bqSize = (v, titleFit = "m") => {
+  const s = String(v ?? "").replace(/\[.*?\]/g, " ").trim();
+  const N = "(\\d{1,2}(?:\\.5)?)";
+  const num = (x) => parseFloat(x);
+  let m = s.match(new RegExp(`\\bM(?:en'?s)?\\s*${N}(?![\\d.])`, "i")) || s.match(new RegExp(`(?:^|[^\\d.])${N}\\s*-?\\s*M(?:en'?s)?\\b`, "i"));
+  if (m) return String(num(m[1]));
+  if ((m = s.match(new RegExp(`(?:^|[^a-z])(?:w|wmns|women'?s)\\s*${N}`, "i")) || s.match(new RegExp(`${N}\\s*w\\b`, "i"))))
+    return bqSizeKey("w", num(m[1]));
+  if ((m = s.match(new RegExp(`${N}\\s*(?:y|gs)\\b`, "i")) || s.match(new RegExp(`\\b(?:youth|gs|big kids?)\\s*${N}`, "i"))))
+    return bqSizeKey("y", num(m[1]));
+  if ((m = s.match(new RegExp(`${N}\\s*[ck]\\b`, "i")) || s.match(new RegExp(`\\b(?:td|toddler|infant)\\s*${N}`, "i"))))
+    return bqSizeKey("c", num(m[1]));
+  if ((m = s.match(new RegExp(`\\b(?:ps|kids?|little kids?)\\s*${N}`, "i")))) return bqSizeKey("k", num(m[1]));
+  m = s.match(/(\d{1,2}(?:\.5)?)/);
+  return m ? bqSizeKey(titleFit, num(m[1])) : null;
+};
+// which run a size key is in, its number, and a sort order (men's, women's, GS, little kids)
+const bqFit = (k) => { const s = String(k); return s[0] === "W" ? "w" : /Y$/.test(s) ? "y" : /C$/.test(s) ? "c" : "m"; };
+const bqSizeNum = (k) => parseFloat(String(k).replace(/^W/, ""));
+const bqSizeCmp = (a, b) => "mwyc".indexOf(bqFit(a)) - "mwyc".indexOf(bqFit(b)) || bqSizeNum(a) - bqSizeNum(b);
+const BQ_FIT_NAME = { m: "Men's", w: "Women's", y: "Grade school", c: "Little kids" };
 // a size inside a name, only where it's unmistakably one ("Dunk Low Panda - 10.5", "… / 9",
 // "Size 11", "Sz 8"); a bare number at the end is usually the model ("Air Jordan 11")
 const bqSizeIn = (s) => {
@@ -122,7 +155,7 @@ function bqRows(raw) {
     let sold = bqNum(bqPick(r, "sold"));
     if (sales && isNaN(sold)) sold = bqNum(r["qty"] ?? r["quantity"] ?? "");
     const price = bqNum(bqPick(r, "price"));
-    return { title, sku: bqPick(r, "sku"), size: bqSize(size), color,
+    return { title, sku: bqPick(r, "sku"), size: bqSize(size, bqFitOf(`${title} ${variant}`)), color,
              qty: isNaN(qty) ? null : Math.max(0, qty), sold: isNaN(sold) ? null : sold,
              price: isNaN(price) || price <= 0 ? null : price };
   }).filter((r) => r.title);
@@ -189,6 +222,15 @@ const BQ_PRIOR = { 7: .35, 7.5: .4, 8: .5, 8.5: .55, 9: .62, 9.5: .66, 10: .7, 1
 // many sell-outs it has. BQ_PRIOR is only the fallback until the market has
 // BQ_MIN_MARKET sell-outs counted.
 const BQ_PEAK = 0.7, BQ_MIN_MARKET = 150, BQ_OWN_K = 40;
+// Women's, grade school and little kids' runs: tracked sell-outs are men's sizes only
+// (solesight/insights/sizes.py), so these use a typical curve. Women's peaks at 7.5-8.5;
+// GS at 7Y (also bought by women) and 5.5-6.5Y; little kids' sizes are all middling.
+const BQ_FIT_PRIOR = {
+  w: { 5: .3, 5.5: .35, 6: .45, 6.5: .55, 7: .62, 7.5: .68, 8: .7, 8.5: .66, 9: .6, 9.5: .5, 10: .42, 10.5: .35, 11: .3, 12: .25 },
+  y: { 3.5: .4, 4: .45, 4.5: .5, 5: .55, 5.5: .6, 6: .62, 6.5: .62, 7: .7 },
+  c: {},
+};
+const bqFitPrior = (k) => { const f = bqFit(k); return BQ_FIT_PRIOR[f][bqSizeNum(k)] ?? (f === "c" ? 0.5 : 0.3); };
 function bqSizeBase(m) {
   const mk = DATA.sizes;
   if (!mk || !mk.sizes || (mk.sellouts || 0) < BQ_MIN_MARKET) {
@@ -252,13 +294,14 @@ function bqSizeScores(m, global) {
   const topSizes = new Set(base.source === "shoe" ? m.size_demand.hot || [] : []);
   return (size) => {
     const g = global[size] ?? 0.5, s = stat[size] || { n: 0, out: 0 };
-    let score = base.of(size);
+    const mens = bqFit(size) === "m";
+    let score = mens ? base.of(size) : bqFitPrior(size);
     // sells out here more (or less) than this size usually does, shrunk when few listings
     if (s.n) score += 0.3 * (s.out / s.n - g) * (s.n / (s.n + 2));
     // resells above (or below) this shoe's typical deadstock ask
     if (med && asks[size]) score += 0.25 * Math.max(-0.5, Math.min(0.5, asks[size] / med - 1));
-    return { score: Math.max(0, Math.min(1, score)), seen: s.n, ask: asks[size] || null, base: base.source,
-             top: topSizes.has(size) };
+    return { score: Math.max(0, Math.min(1, score)), seen: s.n, ask: asks[size] || null, base: mens ? base.source : "curve",
+             top: mens && topSizes.has(size) };
   };
 }
 
@@ -302,16 +345,34 @@ function bqSalesVerdict(v, e) {
     return { key: "reorder", label: "Reorder", why: `${v.why.split(" — ")[0]} — selling through at your store: ${yours}` };
   return v;
 }
-function bqSizeVerdict(shoeKey, qty, sc, soldHere) {
+function bqSizeVerdict(shoeKey, qty, sc, soldHere, size) {
   const hotSize = sc.score >= 0.6 || sc.top, coldSize = sc.score < 0.4 && !sc.top;
+  // a size that sells at all: not cold, or in the core men's run, which sells for every shoe (one
+  // shoe's own sell-outs are noisy: the Gel-1130's 8 and 9 scored low between a hot 8.5 and 9.5)
+  const n = parseFloat(size), sells = !coldSize || (bqFit(size) === "m" && n >= 8 && n <= 11.5);
+  const q = qty ?? 0;
   // public-shelf report: we only know in stock (1) or sold out (0), not counts
   if (window.BQ_PUBLIC) return shoeKey === "reorder" && hotSize && !qty ? "restock" : "ok";
   // the shop's own sales outrank the market's size curve: a size it sold more of than it has left
-  if ((soldHere ?? 0) >= 2 && (qty ?? 0) < soldHere && shoeKey !== "hold-off" && shoeKey !== "markdown") return "restock";
-  if (shoeKey === "reorder" && hotSize && (qty ?? 0) <= 1) return "restock";
-  if ((qty ?? 0) >= 3 && (coldSize || shoeKey !== "reorder")) return "heavy";
+  if ((soldHere ?? 0) >= 2 && q < soldHere && shoeKey !== "hold-off" && shoeKey !== "markdown") return "restock";
+  // an empty size that sells is restocked on a shoe you're reordering or holding; "0 · OK" read as
+  // "don't buy a 10" (dry run, Dec 21 2026: Space Jam 9-11 and most of the Old Skool said OK at 0)
+  if (shoeKey === "reorder" && ((hotSize && q <= 1) || (sells && q === 0))) return "restock";
+  // holding: refill only the hottest empty sizes; other empties are just out (a 138-pair order in
+  // the Dec 21 dry run came mostly from Hold shoes refilling every size)
+  if (shoeKey === "hold" && hotSize && q === 0) return "restock";
+  if (q === 0) return shoeKey === "hold" && sells ? "out" : "skip";
+  if (q >= 3 && (coldSize || shoeKey !== "reorder")) return "heavy";
   return "ok";
 }
+/* Pairs to order for one size: replace what the shop sold when its sales are known, else 2 of a
+   hot size and 1 of the rest. Guidance for a buyer, not an exact count. */
+function bqOrderQty(z) {
+  if (z.sold != null && z.sold >= 2) return Math.max(1, Math.min(6, Math.round(z.sold - (z.qty || 0))));
+  return z.score >= 0.6 || z.top ? 2 : 1;
+}
+const BQ_WHOLESALE = 0.5;
+const bqMoney = (v) => "$" + Math.round(v).toLocaleString("en-US");   // wholesale is usually about half of retail (keystone)
 
 /* ---------- colorways ----------
    Same rules as solesight/ingest/colorways.py: a style code (from the shop's
@@ -370,7 +431,7 @@ function bqCompetitors(m, myStore, mine = []) {
   const sizesBy = {};
   (m.size_sources || []).filter((x) => x.kind === "boutique").forEach((x) => {
     sizesBy[x.source] = x.sizes.filter((z) => z.available).map((z) => bqSize(z.size)).filter(Boolean)
-      .sort((a, b) => a - b);
+      .sort(bqSizeCmp);
   });
   // Only compare prices against listings that look like the same new shoe:
   // not used, and within 0.5x-2x of its typical deadstock ask (or retail).
@@ -405,7 +466,7 @@ function bqCwCompetitors(m, myStore, mine, cws) {
     Object.values(by).forEach((r) => {
       const price = r.prices.length ? Math.min(...r.prices) : null;
       const inBand = price && ref ? price >= 0.5 * ref && price <= 2 * ref : !!price;
-      rows.push({ ...r, price, sizes: [...r.sizes].sort((a, b) => a - b), comparable: !!price && inBand && !r.used });
+      rows.push({ ...r, price, sizes: [...r.sizes].sort(bqSizeCmp), comparable: !!price && inBand && !r.used });
     });
   });
   return rows.sort((a, b) => (b.same - a.same) || (b.left > 0) - (a.left > 0) || (a.price ?? 1e9) - (b.price ?? 1e9));
@@ -552,7 +613,7 @@ function bqAnalyze(rows, myStore) {
   rows.forEach((r) => {
     const hit = bqMatch(r, index);
     if (!hit) { untracked.set(r.title, (untracked.get(r.title) || 0) + (r.qty || 0)); return; }
-    const e = shoes.get(hit.m.slug) || { m: hit.m, how: hit.how, sizes: {}, colors: new Set(), units: 0, sold: null, prices: [], cws: new Map(), soldSizes: {}, inv: false };
+    const e = shoes.get(hit.m.slug) || { m: hit.m, how: hit.how, sizes: {}, colors: new Set(), units: 0, sold: null, prices: [], fitPrices: {}, cws: new Map(), soldSizes: {}, inv: false };
     if (r.sold != null && r.size) e.soldSizes[r.size] = (e.soldSizes[r.size] || 0) + r.sold;
     if (r.qty == null && r.sold != null) {   // a sales report's row: units sold, no stock count
       e.sold = (e.sold || 0) + r.sold;
@@ -567,7 +628,11 @@ function bqAnalyze(rows, myStore) {
       e.cws.set(k, x);
     }
     e.inv = true;
-    if (r.price) e.prices.push(r.price);
+    // the shop's price is compared with other shops' (men's) prices, so only its men's pairs count;
+    // women's and kids' prices are kept per run for the order's cost
+    const fit = r.size ? bqFit(r.size) : bqFitOf(r.title).replace("k", "y");
+    if (r.price && fit === "m") e.prices.push(r.price);
+    if (r.price) (e.fitPrices[fit] = e.fitPrices[fit] || []).push(r.price);
     if (r.size) e.sizes[r.size] = (e.sizes[r.size] || 0) + (r.qty || 0);
     if (r.color) e.colors.add(r.color);
     e.units += r.qty || 0;
@@ -579,13 +644,16 @@ function bqAnalyze(rows, myStore) {
   const out = [...shoes.values()].map((e) => {
     const v = bqSalesVerdict(bqShoeVerdict(e.m, e.units), e);
     const scoreOf = bqSizeScores(e.m, global);
-    const sizes = Object.keys(e.sizes).sort((a, b) => a - b).map((sz) => {
+    const sizes = Object.keys(e.sizes).sort(bqSizeCmp).map((sz) => {
       const sc = scoreOf(sz);
       return { size: sz, qty: e.sizes[sz], sold: e.soldSizes[sz] ?? null, ...sc,
-               verdict: bqSizeVerdict(v.key, e.sizes[sz], sc, e.soldSizes[sz]) };
+               verdict: bqSizeVerdict(v.key, e.sizes[sz], sc, e.soldSizes[sz], sz) };
     });
     // the market's hottest sizes the store doesn't stock at all
-    const missingSizes = v.key === "reorder"
+    // (men's sizes, so only when the shop carries the men's run, or has no sizes at all: a shop
+    // with only the GS run isn't told to add a men's 10)
+    const hasMens = !Object.keys(e.sizes).length || Object.keys(e.sizes).some((z) => bqFit(z) === "m");
+    const missingSizes = v.key === "reorder" && hasMens
       ? ["7", "7.5", "8", "8.5", "9", "9.5", "10", "10.5", "11", "11.5", "12"]
           .filter((sz) => !(sz in e.sizes)).map((sz) => ({ size: sz, ...scoreOf(sz) }))
           .filter((x) => x.score >= 0.6).map((x) => x.size)
@@ -636,7 +704,39 @@ function bqAnalyze(rows, myStore) {
       verdict = { key: "hold", label: `Hold · refill ${low.length === 1 ? "1 size" : low.length + " sizes"}`,
                   why: `${v.why} — you have ${e.units} pairs; just refill ${few}` };
     }
-    return { ...e, verdict, sizes, missingSizes, colorways, mineCw, toAdd, comps, myPrice, myPriceOdd, compPrice, compBasis,
+    // the suggested order: every size to restock (and hot sizes not stocked yet), with pairs and cost
+    const order = window.BQ_PUBLIC ? [] : [
+      ...sizes.filter((z) => z.verdict === "restock").map((z) => {
+        z.order = v.key === "hold" && !(z.sold >= 2) ? 1 : bqOrderQty(z);   // holding: one pair back
+        return { size: z.size, n: z.order }; }),
+      ...missingSizes.map((sz) => ({ size: sz, n: bqOrderQty(scoreOf(sz)), notStocked: true }))]
+      .sort((x, y) => bqSizeCmp(x.size, y.size));
+    const orderPairs = order.reduce((a, o) => a + o.n, 0);
+    // price check, only against other shops' price for the same colorway (2+ shops): far under it is
+    // money left on the table; far over it, on a shoe that isn't moving, is a markdown with a number
+    const round5 = (x) => Math.round(x / 5) * 5;
+    let priceCheck = null;
+    if (myPrice && compBasis === "same" && sameComps.length >= 2) {
+      const slow = verdict.key === "hold-off" || verdict.key === "markdown" || sizes.filter((z) => z.verdict === "heavy").length >= 2;
+      if (myPrice <= 0.85 * compPrice && verdict.key !== "markdown")
+        priceCheck = { dir: "up", to: round5(compPrice), mine: myPrice, market: compPrice, n: sameComps.length };
+      else if (myPrice >= 1.15 * compPrice && slow)
+        priceCheck = { dir: "down", to: round5(compPrice), mine: myPrice, market: compPrice, n: sameComps.length };
+    }
+    // wholesale per pair, per run: the shop's own price for that run, else the shoe's retail scaled
+    // (GS retails at about 3/4 of men's, little kids' about half)
+    const fitCost = (f) => {
+      const own = bqMedian(e.fitPrices[f] || []);
+      const sane = own && pRef && own >= 0.25 * pRef && own <= 2 * pRef ? own : null;
+      if (f === "m") return e.m.retail ? e.m.retail * BQ_WHOLESALE : myPrice ? myPrice * BQ_WHOLESALE : null;
+      if (sane) return sane * BQ_WHOLESALE;
+      return e.m.retail ? e.m.retail * BQ_WHOLESALE * ({ w: 1, y: 0.75, c: 0.5 }[f]) : null;
+    };
+    order.forEach((o) => { o.unitCost = fitCost(bqFit(o.size)); });
+    const unitCost = e.m.retail ? e.m.retail * BQ_WHOLESALE : myPrice ? myPrice * BQ_WHOLESALE : null;
+    const orderCost = orderPairs && order.every((o) => o.unitCost)
+      ? Math.round(order.reduce((a, o) => a + o.unitCost * o.n, 0)) : null;
+    return { ...e, verdict, order, orderPairs, unitCost, orderCost, priceCheck, sizes, missingSizes, colorways, mineCw, toAdd, comps, myPrice, myPriceOdd, compPrice, compBasis,
              soldOutAt: storesOf(outPool.filter((c) => c.left === 0)), compStores: storesOf(outPool) };
   });
   const order = { reorder: 0, hold: 1, "hold-off": 2, markdown: 3 };
@@ -667,6 +767,18 @@ function bqAnalyze(rows, myStore) {
   return rep;
 }
 
+/* A shoe's size chips, one row per run (men's, women's, grade school, little kids) when the shop
+   carries more than the men's run, so a 5Y doesn't sit between a men's 4.5 and 5.5 */
+function bqSizeRuns(e, chip) {
+  if (!e.sizes.length) return "";
+  const runs = [...new Set(e.sizes.map((s) => bqFit(s.size)))];
+  if (runs.length === 1 && runs[0] === "m") return `<div class="bq-sizes">${e.sizes.map(chip).join("")}</div>`;
+  return runs.map((f) => {
+    const zs = e.sizes.filter((s) => bqFit(s.size) === f);
+    const pairs = zs.reduce((a, s) => a + (s.qty || 0), 0);
+    return `<div class="bq-sizes"><span class="bq-run">${BQ_FIT_NAME[f]}${window.BQ_PUBLIC ? "" : `<small>${pairs} ${pairs === 1 ? "pair" : "pairs"}</small>`}</span>${zs.map(chip).join("")}</div>`;
+  }).join("");
+}
 function bqRender(rep) {
   const el = $("#bq-out");
   if (!rep.out.length && !rep.untracked.length) {
@@ -677,7 +789,7 @@ function bqRender(rep) {
   const n = (k) => rep.out.filter((e) => e.verdict.key === k).length;
   // public-shelf report: count sold-out sizes only (missing sizes may just be consignment gaps)
   const restock = rep.out.reduce((a, e) => a + e.sizes.filter((s) => s.verdict === "restock").length + (window.BQ_PUBLIC ? 0 : e.missingSizes.length), 0);
-  const lbl = { restock: "Restock", ok: "OK", heavy: "Heavy" };
+  const lbl = { restock: "Restock", ok: "OK", heavy: "Heavy", skip: "Skip", out: "Out" };
   const cards = rep.out.map((e) => `
     <article class="bq-shoe">
       <div class="bq-thumb tile" data-slug="${e.m.slug}">${img(e.m, "")}</div>
@@ -687,9 +799,11 @@ function bqRender(rep) {
           <button class="bq-buybtn" data-buy="${e.m.slug}" type="button">Buy prices →</button></div>
         <h4 class="bq-name" data-slug="${e.m.slug}">${esc(e.m.name)}</h4>
         <div class="bq-meta">${window.BQ_PUBLIC ? `${e.sizes.filter((z) => z.qty).length} of ${e.sizes.length} sizes in stock on your site` : `${e.units} ${e.units === 1 ? "pair" : "pairs"} in stock · matched by ${e.how}`}${e.sold != null ? ` · ${e.sold} sold` : ""}${e.m.resale_premium ? ` · resells at ${e.m.resale_premium.toFixed(1)}× retail` : ""}</div>
-        ${e.sizes.length ? `<div class="bq-sizes">${e.sizes.map((s) => `
+        ${bqSizeRuns(e, (s) => `
           <span class="bq-size ${s.verdict}" title="Demand ${Math.round(s.score * 100)}/100 · ${s.base === "shoe" ? "this shoe's sell-outs by size" : s.base === "market" ? "sell-outs by size, all shoes" : "typical size curve"}${s.seen ? ` · ${s.seen} tracked store listing${s.seen === 1 ? "" : "s"}` : ""}${s.ask ? ` · eBay ask $${Math.round(s.ask)}` : ""}">
-            <b>${s.size}</b><small>${window.BQ_PUBLIC ? (s.qty ? "in stock" : "sold out") : s.qty} · ${lbl[s.verdict]}</small></span>`).join("")}</div>` : ""}
+            <b>${s.size}</b><small>${window.BQ_PUBLIC ? (s.qty ? "in stock" : "sold out") : s.qty} · ${s.order ? `Order ${s.order}` : lbl[s.verdict]}</small></span>`)}
+        ${e.order.length ? `<p class="bq-note bq-order"><b>Suggested order:</b> ${e.order.map((o) => `${o.size} × ${o.n}`).join(", ")}
+          — ${e.orderPairs} ${e.orderPairs === 1 ? "pair" : "pairs"}${e.orderCost ? `, about ${bqMoney(e.orderCost)} at wholesale` : ""}.</p>` : ""}
         ${typeof outlookNote === "function" ? outlookNote(e.m, "bq-note") : ""}
         ${bqSellLine(e.m)}
         ${bqLocalText(e.m, rep.state) ? `<p class="bq-note"><b>Near you:</b> ${esc(bqLocalText(e.m, rep.state))}.</p>` : ""}
@@ -708,10 +822,13 @@ function bqRender(rep) {
     </div>
     <div class="bq-actions"><button class="btn btn-solid" id="bq-pdf">Save as PDF</button>
       <button class="btn btn-ghost" id="bq-dl">Download as CSV</button>
+      ${window.BQ_PUBLIC ? "" : `<button class="btn btn-ghost" id="bq-order">Download order sheet</button>`}
       <span class="bq-fine">Based on tonight's index (${new Date(DATA.generated_at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}).
         Size advice starts from ${bqBaseText(bqSizeBase(null))}, using each shoe's own sell-outs once it has
         ${DATA.sizes && DATA.sizes.min_sales ? DATA.sizes.min_sales : 20}+, and is adjusted by its resale prices by size — guidance, not exact quantities${rep.out.some((e) => e.sold != null) || window.BQ_PUBLIC ? "" : ". Add a sales report (or a units-sold column) to make it specific to your store"}.</span></div>
+    ${bqLastWeekBlock(rep)}
     ${bqThisWeek(rep)}
+    ${bqPriceBlock(rep)}
     ${bqOverview(rep)}
     ${bqSoldBlock(rep)}
     ${bqLocalBlock(rep)}
@@ -724,6 +841,8 @@ function bqRender(rep) {
   $$("#bq-out [data-slug]").forEach((x) => (x.onclick = () => openSheet(x.dataset.slug)));
   $$("#bq-out [data-buy]").forEach((x) => (x.onclick = () => bcOpen(x.dataset.buy)));
   $("#bq-dl").onclick = bqDownload;
+  if ($("#bq-order")) $("#bq-order").onclick = () => bqSave(bqOrderCSV(rep), "solesight-order-sheet.csv");
+  if ($("#bq-order-link")) $("#bq-order-link").onclick = (ev) => { ev.preventDefault(); bqSave(bqOrderCSV(rep), "solesight-order-sheet.csv"); };
   $("#bq-pdf").onclick = bqPrint;
   el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -840,6 +959,49 @@ function bqShelfBlock(rep) {
       <div><b>${esc(r.m.name)}</b><ul>${r.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div></div>`).join("")}</div>`;
 }
 
+/* "Last week's calls" (pilot shops): what we advised in the last report against what happened.
+   window.BQ_LASTWEEK = {date, advice: [{slug, name, verdict, units, restock}], shelf} comes from
+   scripts/pilot.py; pairs gone = last week's count minus this week's (sales, less any restock). */
+function bqLastWeekBlock(rep) {
+  const L = window.BQ_LASTWEEK;
+  if (!L || !(L.advice || []).length) return "";
+  const now = new Map(rep.out.map((e) => [e.m.slug, e]));
+  const when = new Date(L.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : "—");
+  const tally = { reorder: [0, 0], rest: [0, 0] };
+  const lines = [];
+  let flagged = 0, back = 0;
+  L.advice.forEach((a) => {
+    const e = now.get(a.slug);
+    const g = a.verdict === "reorder" ? "reorder" : "rest";
+    if (e && a.units != null && !window.BQ_PUBLIC) {
+      const gone = a.units - e.units;
+      if (a.units > 0) { tally[g][0] += Math.max(0, gone); tally[g][1] += a.units; }
+      if (g === "reorder") lines.push(`${esc(a.name)}: ${a.units} → ${e.units}${gone > 0 ? ` (${gone} gone)` : gone < 0 ? " (restocked)" : ""}`);
+    }
+    if (e && g === "reorder") (a.restock || []).forEach((z) => {
+      flagged++;
+      const hit = e.sizes.find((x) => String(x.size) === String(z));
+      if (hit && hit.qty > 0) back++;
+    });
+  });
+  const items = [];
+  if (tally.reorder[1] && tally.rest[1])
+    items.push(`<li><b>The shoes we said to reorder sold ${pct(...tally.reorder)} of their pairs;</b>
+      the ones we said to hold or not reorder sold ${pct(...tally.rest)}.</li>`);
+  if (lines.length) items.push(`<li>Reorder calls: ${lines.slice(0, 5).join(" · ")}.</li>`);
+  if (flagged) items.push(`<li>You restocked <b>${back} of the ${flagged} sizes</b> we flagged.</li>`);
+  const sh = L.shelf;
+  if (sh && sh.readings && sh.here && sh.here.reorder && sh.here.reorder[1]) {
+    const r = sh.here.reorder, o = ["hold", "hold-off", "markdown"].map((k) => sh.here[k] || [0, 0]);
+    const os = o.reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]);
+    items.push(`<li>On your website: ${pct(...r)} of the reorder shoes' sizes sold out since, vs ${pct(...os)} for the rest.</li>`);
+  }
+  if (!items.length) return "";
+  return `<div class="bq-week bq-last"><h3>Last week's calls (${when})</h3><ul>${items.join("")}</ul>
+    <p class="bq-fine">Pairs gone = last week's count minus this week's, so a restock in between hides some sales.</p></div>`;
+}
+
 /* "This week": the three or four things to do, first thing in the report (a Monday reader
    shouldn't have to dig through every shoe to find them) */
 function bqThisWeek(rep) {
@@ -848,10 +1010,17 @@ function bqThisWeek(rep) {
   rep.out.filter((e) => e.verdict.key === "reorder").slice(0, 2).forEach((e) => {
     const low = e.sizes.filter((z) => z.verdict === "restock").map((z) => z.size);
     const add = (e.missingSizes || []).slice(0, 4);
-    const sizes = [...new Set([...low, ...add])].sort((x, y) => x - y).slice(0, 6);
-    items.push(`<li><b>Reorder ${esc(e.m.name)}</b>${sizes.length ? ` in ${window.BQ_PUBLIC ? "sold-out " : ""}sizes ${list(sizes)}` : ""}.
-      <span>Hype ${e.m.hype ?? "–"}${e.m.stage ? `, ${e.m.stage}` : ""}${window.BQ_PUBLIC ? "" : `; you have ${e.units} ${e.units === 1 ? "pair" : "pairs"}`}.</span></li>`);
+    const sizes = [...new Set([...low, ...add])].sort(bqSizeCmp).slice(0, 6);
+    const what = e.order.length
+      ? `: ${e.order.map((o) => `${o.size} × ${o.n}`).join(", ")}`
+      : sizes.length ? ` in ${window.BQ_PUBLIC ? "sold-out " : ""}sizes ${list(sizes)}` : "";
+    items.push(`<li><b>Reorder ${esc(e.m.name)}</b>${what}.
+      <span>Hype ${e.m.hype ?? "–"}${e.m.stage ? `, ${e.m.stage}` : ""}${window.BQ_PUBLIC ? "" : `; you have ${e.units} ${e.units === 1 ? "pair" : "pairs"}`}${e.orderPairs ? `; ${e.orderPairs} pairs, about ${bqMoney(e.orderCost || 0)} at wholesale` : ""}.</span></li>`);
   });
+  const up = rep.out.filter((e) => e.priceCheck && e.priceCheck.dir === "up")
+    .sort((x, y) => (y.priceCheck.market - y.priceCheck.mine) * y.units - (x.priceCheck.market - x.priceCheck.mine) * x.units)[0];
+  if (up) items.push(`<li><b>Raise ${esc(up.m.name)} to about ${bqMoney(up.priceCheck.to)}</b>.
+      <span>You charge ${bqMoney(up.priceCheck.mine)}; ${up.priceCheck.n} other shops charge ${bqMoney(up.priceCheck.market)} for your colorway.</span></li>`);
   const slow = rep.out.filter((e) => e.verdict.key === "markdown").sort((x, y) => y.units - x.units)[0]
     || rep.out.filter((e) => e.verdict.key === "hold-off").sort((x, y) => y.units - x.units)[0];
   if (slow) items.push(`<li><b>${slow.verdict.key === "markdown" ? "Consider a markdown on" : "Don't reorder"} ${esc(slow.m.name)}</b>.
@@ -860,8 +1029,27 @@ function bqThisWeek(rep) {
   if (miss) items.push(`<li><b>Think about stocking ${esc(miss.name)}</b>, which you don't carry.
       <span>Hype ${miss.hype ?? "–"}${miss.stage ? `, ${miss.stage}` : ""}.</span></li>`);
   if (!items.length) return "";
+  const ord = rep.out.filter((e) => e.order && e.order.length && e.verdict.key !== "hold-off" && e.verdict.key !== "markdown");
+  const pairs = ord.reduce((a, e) => a + e.orderPairs, 0), cost = ord.reduce((a, e) => a + (e.orderCost || 0), 0);
   return `<div class="bq-week"><h3>This week</h3><ol>${items.join("")}</ol>
+    ${pairs ? `<p class="bq-week-total"><b>Suggested order: ${pairs} pairs across ${ord.length} ${ord.length === 1 ? "shoe" : "shoes"}</b>,
+      about ${bqMoney(cost)} at wholesale (half of retail). ${window.BQ_WEEKLY ? "The order sheet is attached." : `<a href="#" id="bq-order-link">Download the order sheet</a>.`}</p>` : ""}
     <p class="bq-fine">The details for every shoe follow.</p></div>`;
+}
+
+/* Price check: shoes priced well under (or, when not moving, well over) what other shops charge
+   for the same colorway */
+function bqPriceBlock(rep) {
+  const xs = rep.out.filter((e) => e.priceCheck);
+  if (!xs.length) return "";
+  const row = (e) => `<tr><td>${esc(e.m.name)}</td><td class="num">${bqMoney(e.priceCheck.mine)}</td>
+    <td class="num">${bqMoney(e.priceCheck.market)} <small>(${e.priceCheck.n} shops)</small></td>
+    <td><b>${e.priceCheck.dir === "up" ? "Raise" : "Mark down"} to about ${bqMoney(e.priceCheck.to)}</b></td></tr>`;
+  return `<h3 class="bq-h">Price check</h3>
+    <p class="bq-fine">Your price against the median price other tracked shops ask for the same colorway. Raise where you're
+      15%+ under; mark down where you're 15%+ over on a shoe that isn't moving.</p>
+    <table class="bq-table"><thead><tr><th>Shoe</th><th class="num">You</th><th class="num">Other shops</th><th>Suggestion</th></tr></thead>
+    <tbody>${xs.sort((a, b) => (a.priceCheck.dir > b.priceCheck.dir ? -1 : 1)).map(row).join("")}</tbody></table>`;
 }
 
 function bqOverview(rep) {
@@ -940,6 +1128,26 @@ function bqPrint() {
 window.addEventListener("beforeprint", bqBeforePrint);   // Cmd+P on the report works too
 window.addEventListener("afterprint", bqAfterPrint);
 
+/* The suggested order as a sheet to send a supplier: one row per shoe and size */
+function bqOrderCSV(rep) {
+  const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [["brand", "shoe", "your_style_codes", "size", "run", "pairs", "est_unit_cost", "est_line_cost", "note"]];
+  rep.out.filter((e) => e.order && e.order.length && e.verdict.key !== "hold-off" && e.verdict.key !== "markdown").forEach((e) => {
+    const codes = (e.mineCw || []).map((x) => x.code).filter(Boolean).join(" | ") || e.m.sku || "";
+    e.order.forEach((o) => lines.push([e.m.brand, e.m.name, codes, o.size, BQ_FIT_NAME[bqFit(o.size)], o.n,
+      o.unitCost ? Math.round(o.unitCost) : "", o.unitCost ? Math.round(o.unitCost * o.n) : "",
+      o.notStocked ? "size you don't stock yet" : e.verdict.label]));
+  });
+  return lines.map((r) => r.map(q).join(",")).join("\n");
+}
+function bqSave(text, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 function bqDownload() {
   if (!BQ_LAST) return;
   const lines = [["shoe", "your_colorways", "colorways_to_add", "action", "why", "size", "in_stock", "size_advice",
@@ -953,7 +1161,7 @@ function bqDownload() {
     const cwAdd = (e.toAdd || []).map((x) => x.name).join(" | ");
     const head = [e.m.name, cwMine, cwAdd, e.verdict.label, e.verdict.why];
     if (!e.sizes.length) lines.push([...head, "", e.units, "", ...c]);
-    e.sizes.forEach((s) => lines.push([...head, s.size, s.qty, s.verdict, ...c]));
+    e.sizes.forEach((s) => lines.push([...head, s.size, s.qty, s.order ? `restock: order ${s.order}` : s.verdict, ...c]));
     e.missingSizes.forEach((sz) => lines.push([...head, sz, 0, "restock (not stocked)", ...c]));
   });
   const csv = lines.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
@@ -990,20 +1198,22 @@ async function bqFileText(f) {
     .sort((a, b) => b[1] - a[1])[0][0];
   return X.utils.sheet_to_csv(wb.Sheets[name]);
 }
+function bqLoadTexts(texts) {
+  if (texts.length === 1) return bqLoadText(texts[0]);
+  const rows = bqMergeRows(texts.map((t) => bqRows(bqParseCSV(t))));
+  BQ_TEXT = bqRowsToCSV(rows);
+  BQ_ROWS = bqRows(bqParseCSV(BQ_TEXT));
+  bqRerender();
+}
 /* One or more files: an inventory export, optionally with a sales report for units sold. */
 async function bqLoadFiles(files) {
   files = [...files].filter(Boolean);
   if (!files.length) return;
   BQ_FILENAME = files.map((f) => f.name).join(" + ");
-  const texts = await Promise.all(files.map(bqFileText));
-  if (texts.length === 1 && !/\.(xlsx|xls|xlsm|numbers)$/i.test(files[0].name)) return bqLoadText(texts[0]);
-  const rows = bqMergeRows(texts.map((t) => bqRows(bqParseCSV(t))));
-  BQ_TEXT = bqRowsToCSV(rows);
-  BQ_ROWS = bqRows(bqParseCSV(BQ_TEXT));
+  bqLoadTexts(await Promise.all(files.map(bqFileText)));
   const note = $("#bq-drop span");
-  if (note && !rows.some((r) => r.qty != null))
+  if (note && BQ_ROWS && !BQ_ROWS.some((r) => r.qty != null))
     note.textContent = "That looks like a sales report only — add your inventory export too (you can drop both at once)";
-  bqRerender();
 }
 
 /* Weekly email mode: scripts/weekly_reports.py opens
@@ -1031,6 +1241,11 @@ function bqSummary() {
       heavy: e.sizes.filter((z) => z.verdict === "heavy").map((z) => String(z.size)),
     })),
     not_carried: (r.missing || []).slice(0, 10).map((m) => m.slug),
+    order_pairs: r.out.filter((e) => e.verdict.key !== "hold-off" && e.verdict.key !== "markdown").reduce((a, e) => a + (e.orderPairs || 0), 0),
+    order_cost: r.out.filter((e) => e.verdict.key !== "hold-off" && e.verdict.key !== "markdown").reduce((a, e) => a + (e.orderCost || 0), 0),
+    order_csv: window.BQ_PUBLIC ? null : bqOrderCSV(r),
+    price_up: r.out.filter((e) => e.priceCheck && e.priceCheck.dir === "up").map((e) => `${e.m.name} (to about ${bqMoney(e.priceCheck.to)})`),
+    price_down: r.out.filter((e) => e.priceCheck && e.priceCheck.dir === "down").map((e) => `${e.m.name} (to about ${bqMoney(e.priceCheck.to)})`),
   };
 }
 async function bqWeeklyMode() {
@@ -1043,8 +1258,11 @@ async function bqWeeklyMode() {
   if (stq && $("#bq-state")) $("#bq-state").value = stq;
   if (q.get("name")) window.BQ_STORE_NAME = q.get("name");
   if (q.get("public")) window.BQ_PUBLIC = true;
-  const text = await fetch(path).then((r) => r.text());
-  bqLoadText(text);
+  window.BQ_WEEKLY = true;
+  // several files (inventory + sales report) come as path1|path2
+  const texts = await Promise.all(path.split("|").map((x) => fetch(x).then((r) => r.text())));
+  if (q.get("last")) window.BQ_LASTWEEK = await fetch(q.get("last")).then((r) => r.json()).catch(() => null);
+  bqLoadTexts(texts);
   // photos must have loaded before bqBeforePrint shrinks them for the PDF: unshrunk, a 20-page
   // report was 27 MB, over Gmail's 25 MB limit (dry run, Dec 16 2026)
   const imgs = $$("#bq-out img");
@@ -1134,7 +1352,7 @@ function bcCompute(m, st) {
   // shouldn't make a shop overpay. Otherwise it uses the typical-pair price.
   // A Stadium Goods size price is that store's own lowest ask, so it stands alone.
   const all = [...new Set([...Object.keys(asks), ...Object.keys(sg ? sg.sizes : {}),
-    ...Object.keys(sold ? sold.sizes : {})])].sort((a, b) => a - b);
+    ...Object.keys(sold ? sold.sizes : {})])].sort(bqSizeCmp);
   const sizes = all.map((sz) => {
     const e = asks[sz], own = !!e && e.n >= BC_MIN_SIZE_LISTINGS;
     const sgv = sg ? (sg.sizes[sz] ?? null) : null;
