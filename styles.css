@@ -1246,7 +1246,7 @@ em { font-style: normal; }
 .home-brands { padding: clamp(64px, 8vw, 96px) var(--gut) 0; }
 .home-sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; margin-bottom: 22px; }
 .home-h2 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); text-transform: uppercase; letter-spacing: -.035em; }
-.home-sec-meta { font-size: .7rem; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+.home-sec-meta { font-size: .92rem; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
 .brand-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .brand-tile .tile { aspect-ratio: 1 / 1; }
 .brand-tile .tile img { width: 72%; }
@@ -1929,3 +1929,29 @@ html, body { overflow-x: hidden; }
   font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); }
 .bq-run small { font-size: .66rem; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--ink-3); }
 .bq-sizes + .bq-sizes { margin-top: 6px; }
+
+/* the short version: order table, every shoe at a glance; details go in an appendix */
+.bq-ordertable td small { display: block; font-size: .78em; color: var(--ink-3); }
+.bq-ordertable tr.total td { font-weight: 600; border-top: 1.5px solid var(--ink); }
+.bq-ordertable td.num { white-space: nowrap; }
+.bq-glance p { margin: 6px 0; line-height: 1.5; }
+.bq-glance small { color: var(--ink-3); font-size: .8em; }
+.bq-print-only { display: none; }
+@media print {
+  body.printing-bq .bq-print-only { display: block; }
+  body.printing-bq .bq-appendix { break-before: page; }
+  body.printing-bq .bq-h-appendix { margin-top: 0; }
+  body.printing-bq .bq-shoe.quiet,
+  body.printing-bq .bq-appendix .bq-outlook,
+  body.printing-bq .bq-appendix .bq-comp,
+  body.printing-bq .bq-web-only { display: none !important; }
+  body.printing-bq .bq-glance { break-inside: avoid; }
+  body.printing-bq .bq-ordertable td, body.printing-bq .bq-ordertable th { padding: 3px 8px; }
+  body.printing-bq .bq-ordertable td small { display: inline; margin-left: 6px; }
+  body.printing-bq #bq-out .bq-ordertable td.num { white-space: nowrap; width: 1%; }
+}
+
+/* plainer homepage (Dec 28 2026): pricing line, signature */
+.svc-pricing-note { max-width: 640px; color: var(--ink-2); margin: -4px 0 22px; }
+.svc-sign { margin-top: 14px; font-family: var(--serif, "Instrument Serif", Georgia, serif); font-style: italic; font-size: 1.15rem; }
+.svc-hero .svc-title { max-width: 11ch; }

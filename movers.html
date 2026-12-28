@@ -6,8 +6,8 @@
   if (/[?&]weekly=/.test(location.search)) document.documentElement.classList.add("report-mode");</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>SoleSight — AI reorder reports for sneaker shops</title>
-  <meta name="description" content="An AI reorder report for independent sneaker shops, every week: which shoes to reorder, which sizes to restock and what rival shops charge, from demand data collected every night. First report free." />
+  <title>SoleSight: reorder reports for sneaker shops</title>
+  <meta name="description" content="A Monday reorder report for independent sneaker shops: which shoes to reorder, which sizes to restock and what other shops charge. First report free." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
@@ -15,12 +15,12 @@
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <meta property="og:title" content="SoleSight — AI reorder reports for sneaker shops" />
-  <meta property="og:description" content="Which shoes to reorder, which sizes to restock and what rival shops charge, every Monday. First report free." />
+  <meta property="og:title" content="SoleSight: reorder reports for sneaker shops" />
+  <meta property="og:description" content="Which shoes to reorder, which sizes to restock and what other shops charge, every Monday. First report free." />
   <meta property="og:image" content="https://solesight.xyz/og.png" />
   <meta property="og:url" content="https://solesight.xyz/" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="styles.css?v=79" />
+  <link rel="stylesheet" href="styles.css?v=81" />
 </head>
 <body>
   <a href="#top" class="skip-link">Skip to content</a>
@@ -46,103 +46,99 @@
   <main id="top">
     <!-- ───────────────── home: the service, for shop owners ───────────────── -->
     <section class="svc-hero" data-page="home">
-      <p class="svc-eyebrow">Weekly reorder reports for independent sneaker shops</p>
-      <h1 class="svc-title">AI that tells you<br />what to reorder.</h1>
+      <h1 class="svc-title">Know what to reorder before you order it.</h1>
       <div class="svc-hero-copy">
-        <p class="svc-lede">SoleSight's AI tracks and forecasts demand for <span class="n-models">120+</span> sneakers every night: Google
-          searches, resale prices, sneaker press and the shelves of <span class="n-stores">60</span> boutiques. Each Monday
-          your shop gets one report that says which shoes to reorder, which sizes, and what rival shops charge.</p>
+        <p class="svc-lede">A short report for your shop every Monday: which shoes to reorder, in which sizes, what to stop
+          buying, and what other shops charge for the same pairs. It comes from what's selling out at
+          <span class="n-stores">60</span> sneaker shops, Google searches and resale prices, checked every night for
+          <span class="n-models">120+</span> shoes.</p>
         <div class="home-actions">
           <a href="index.html#get-report" data-home-anchor="get-report" class="btn btn-solid">Get your free report</a>
           <a href="boutiques.html?sample=1" data-page="boutiques" class="btn btn-ghost">See a sample report</a>
         </div>
-        <p class="svc-fine">Your first report is free, built from your store's website. Nothing to install.</p>
       </div>
       <div class="svc-stats" id="svc-stats"></div>
     </section>
 
     <section class="svc-sec svc-pain" data-page="home">
-      <div class="home-sec-head"><h2 class="home-h2">Sound familiar?</h2></div>
+      <div class="home-sec-head"><h2 class="home-h2">Where reorders go wrong</h2></div>
       <div class="svc-pains" id="svc-pains">
         <div class="svc-pain-card"><h3>Your best sizes sell out first</h3>
-          <p>Mid sizes go in a week while the ends of the run sit on the wall.</p></div>
+          <p>The middle of the run is gone in a week and the ends sit on the wall.</p></div>
         <div class="svc-pain-card"><h3>You reorder just as a shoe cools off</h3>
-          <p>By the time sales slow down, the hype already turned weeks ago.</p></div>
-        <div class="svc-pain-card"><h3>You don't know what rival shops charge</h3>
-          <p>Checking every competitor's site by hand takes hours nobody has.</p></div>
+          <p>Sales slow down weeks after people stop searching for it.</p></div>
+        <div class="svc-pain-card"><h3>You don't know what other shops charge</h3>
+          <p>Checking every competitor's site by hand takes hours.</p></div>
       </div>
-      <p class="svc-pain-fix">SoleSight watches all of it for you and puts the answer in one email: <b>what to reorder,
-        which sizes, and at what price.</b> Five minutes on a Monday morning. No dashboard, no login.</p>
+      <p class="svc-pain-fix">The report covers all three in one email: <b>what to reorder, which sizes, and at what
+        price.</b> It takes about five minutes to read.</p>
     </section>
 
     <section class="svc-sec svc-sample" id="sample" data-page="home">
-      <div class="home-sec-head"><h2 class="home-h2">What lands in your inbox on Monday</h2>
-        <a class="home-sec-meta" href="boutiques.html?sample=1" data-page="boutiques">Open the full sample →</a></div>
+      <div class="home-sec-head"><h2 class="home-h2">A sample report</h2>
+        <a class="home-sec-meta" href="boutiques.html?sample=1" data-page="boutiques">See all of it</a></div>
       <div class="svc-report" id="svc-report" aria-label="A sample report, made tonight for a sample store"></div>
-      <p class="svc-fine">A real report, made tonight from the live index, for a sample store's inventory.
-        Yours is built from your own shelf.</p>
+      <p class="svc-fine">Made tonight from live data, for a made-up store.</p>
     </section>
 
     <section class="svc-sec svc-how" id="how" data-page="home">
       <div class="home-sec-head"><h2 class="home-h2">How it works</h2></div>
       <ol class="svc-steps">
-        <li><span class="svc-n">1</span><h3>Send us your website</h3>
-          <p>We read the shoes and sizes your site shows in stock. No inventory file, no app to install.</p></li>
-        <li><span class="svc-n">2</span><h3>Get your first report, free</h3>
-          <p>Every shoe you carry that's on the index, scored against the whole market, with the sizes to restock.</p></li>
-        <li><span class="svc-n">3</span><h3>A fresh one every Monday</h3>
-          <p>If it's useful, subscribe. The report lands in your inbox each Monday morning. Cancel any time.</p></li>
+        <li><span class="svc-n">1</span><h3>Send your website</h3>
+          <p>I build a first report from the shoes and sizes your site shows in stock, and send it back. Free.</p></li>
+        <li><span class="svc-n">2</span><h3>Try it for four weeks</h3>
+          <p>Each Monday you email your inventory export (Shopify, Square, Lightspeed or Clover). The report then gets
+            down to pair counts, with an order sheet you can send a supplier.</p></li>
+        <li><span class="svc-n">3</span><h3>See if it worked</h3>
+          <p>After four weeks we check whether the shoes it said to reorder sold faster than the rest. Keep it if they did.</p></li>
       </ol>
     </section>
 
     <section class="svc-sec svc-what" data-page="home">
-      <div class="home-sec-head"><h2 class="home-h2">What's in the report</h2>
-        <a class="home-sec-meta" href="boutiques.html?sample=1" data-page="boutiques">Open a sample →</a></div>
+      <div class="home-sec-head"><h2 class="home-h2">What's in it</h2></div>
       <div class="svc-cards">
-        <div class="svc-card"><p class="svc-tag">Reorder</p><h3>Shoe by shoe</h3>
-          <p>Reorder, hold, or let it sell through, for every shoe you carry, from its demand trend and 30-day outlook.</p></div>
-        <div class="svc-card"><p class="svc-tag">Sizes</p><h3>Which sizes to restock</h3>
-          <p id="svc-sizes-copy">From where sizes actually sell out across the boutiques we track, not a guess at a size run.</p></div>
-        <div class="svc-card"><p class="svc-tag">Rivals</p><h3>Prices and colorways</h3>
-          <p>Who else stocks each shoe, at what price, who's sold out, and which colorways are selling out.</p></div>
-        <div class="svc-card"><p class="svc-tag">Local</p><h3>Your state's demand</h3>
-          <p>Shoes searched more in your state than the typical one, including the ones you don't carry yet.</p></div>
+        <div class="svc-card"><h3>A call on every shoe</h3>
+          <p>Reorder, hold, or let it sell through, based on where its demand is heading.</p></div>
+        <div class="svc-card"><h3>Sizes and pair counts</h3>
+          <p id="svc-sizes-copy">Which sizes to restock, based on where sizes actually sell out at other shops.</p></div>
+        <div class="svc-card"><h3>Other shops' prices</h3>
+          <p>Who else carries each shoe, what they charge, who's sold out, and which colorways are going fast.</p></div>
+        <div class="svc-card"><h3>Your state</h3>
+          <p>Shoes people search for more in your state, including ones you don't carry yet.</p></div>
       </div>
     </section>
 
     <section class="svc-sec svc-index" data-page="home">
-      <div class="home-sec-head"><h2 class="home-h2">The index behind it, tonight</h2>
-        <a class="home-sec-meta" href="hype-index.html" data-page="hype-index">Open the free index →</a></div>
+      <div class="home-sec-head"><h2 class="home-h2">Top shoes tonight</h2>
+        <a class="home-sec-meta" href="hype-index.html" data-page="hype-index">Full index</a></div>
       <div class="home-row" id="home-row" aria-label="Tonight's top six"></div>
     </section>
 
     <section class="svc-sec svc-pricing" id="pricing" data-page="home">
-      <div class="home-sec-head"><h2 class="home-h2">Two ways to work with us</h2>
-        <span class="home-sec-meta">First report free · then a monthly price we agree on together · cancel any time</span></div>
+      <div class="home-sec-head"><h2 class="home-h2">Pricing</h2></div>
+      <p class="svc-pricing-note">The first report is free. After that it's a monthly fee per store, depending on how many shoes
+        you carry. No contract.</p>
       <div class="svc-plans">
         <div class="svc-plan">
           <h3>Weekly report</h3>
-          <p class="svc-price"><b>Free</b> first report, then monthly</p>
           <p class="svc-plan-sub">Built from your store's website.</p>
           <ul>
-            <li>The reorder report by email every Monday</li>
-            <li>Reorder, hold or sell through, shoe by shoe</li>
-            <li>Sizes to restock, from real sell-outs</li>
-            <li>Rival prices, stock and colorways</li>
+            <li>The report by email every Monday</li>
+            <li>Reorder, hold or sell through for each shoe</li>
+            <li>Sizes to restock</li>
+            <li>Other shops' prices, stock and colorways</li>
             <li>Demand in your state</li>
           </ul>
           <a href="index.html#get-report" data-home-anchor="get-report" class="btn btn-ghost">Get your free report</a>
         </div>
         <div class="svc-plan svc-plan-pick">
-          <p class="svc-badge">Most complete</p>
-          <h3>Managed</h3>
-          <p class="svc-price"><b>Free</b> first report, then monthly</p>
-          <p class="svc-plan-sub">Built from your inventory, with a person on it.</p>
+          <h3>With your inventory</h3>
+          <p class="svc-plan-sub">Built from your inventory export, with me on it.</p>
           <ul>
-            <li>Everything in Weekly report</li>
-            <li>Advice down to pair counts, from your inventory export (Shopify works as-is)</li>
-            <li>A 30-minute buy-list call each month</li>
-            <li>Drop planning: how many pairs to order in each size</li>
+            <li>Everything in the weekly report</li>
+            <li>Pair counts per size and an order sheet</li>
+            <li>Price fixes where you're far off other shops</li>
+            <li>A 30-minute call each month to go over the buy</li>
           </ul>
           <a href="index.html#get-report" data-home-anchor="get-report" class="btn btn-solid">Get your free report</a>
         </div>
@@ -150,41 +146,39 @@
     </section>
 
     <section class="svc-sec svc-proof" data-page="home">
-      <div class="home-sec-head"><h2 class="home-h2">Why trust it</h2>
-        <a class="home-sec-meta" href="track-record.html" data-page="track-record">Every call, in public →</a></div>
+      <div class="home-sec-head"><h2 class="home-h2">How accurate is it?</h2>
+        <a class="home-sec-meta" href="track-record.html" data-page="track-record">Every call so far</a></div>
       <div class="svc-proof-body" id="svc-proof"></div>
     </section>
 
     <section class="svc-sec svc-faq" id="faq" data-page="home">
       <div class="home-sec-head"><h2 class="home-h2">Questions</h2></div>
       <details><summary>What do you need from me?</summary>
-        <p>Your store's website address. The first report is built from the shoes and sizes your site shows in stock.
-          For advice down to pair counts (Managed), you send your inventory export; a Shopify export works without editing.</p></details>
+        <p>For the first report, just your website. For the four-week trial, your inventory export once a week, as it
+          comes out of your system. A sales report for the last 30 days makes it better.</p></details>
       <details><summary>Which shops is it for?</summary>
-        <p>Independent sneaker boutiques and consignment shops in the US. The report covers the shoes you carry that are
-          on the index, which grows on its own as new shoes start trending.</p></details>
+        <p>Independent sneaker shops and consignment stores in the US. The report covers the shoes you carry that we
+          track, and new shoes get added as they start trending.</p></details>
       <details><summary>Where does the data come from?</summary>
-        <p>Google search interest, eBay asking prices by size, sneaker press, YouTube and social posts, and the public
-          product listings of <span class="n-stores">60</span> boutiques, collected every night.
-          <a href="method.html" data-page="method">How it's scored →</a></p></details>
+        <p>Google searches, eBay prices by size, sneaker news, YouTube and social posts, and the public listings of
+          <span class="n-stores">60</span> sneaker shops, collected every night.
+          <a href="method.html" data-page="method">How it's scored</a></p></details>
       <details><summary>How accurate is it?</summary>
-        <p id="svc-faq-acc">Every outlook call is logged and graded in public on the
+        <p id="svc-faq-acc">Every call is logged and graded on the
           <a href="track-record.html" data-page="track-record">track record</a> page.</p></details>
       <details><summary>How much does it cost?</summary>
-        <p>Your first report is free, with nothing to sign. If it's useful, it's a monthly price per store that we agree
-          with you based on how many shoes you carry. No contract, cancel any time.</p></details>
+        <p>The first report is free. After that it's a monthly fee per store, depending on how many shoes you carry.
+          No contract, cancel whenever.</p></details>
       <details><summary>Will other shops see my report?</summary>
-        <p>No. Your report goes only to you, and shop names never appear on the public site. An inventory file you load
-          on the site is read in your browser and isn't uploaded.</p></details>
-      <details><summary>Can I cancel?</summary>
-        <p>Yes. It's month to month, and the first report costs nothing.</p></details>
+        <p>No. It only goes to you, and shop names never show up on the public site. If you load an inventory file on
+          the site, it stays in your browser.</p></details>
     </section>
 
     <section class="svc-sec svc-get" id="get-report" data-page="home">
       <div class="svc-get-copy">
         <h2 class="home-h2">Get your free report</h2>
-        <p>Tell us your store. We build your first report from your website and send it back, with no sign-up and
-          nothing to pay.</p>
+        <p>Tell me your store and I'll build your first report from your website and send it back. No sign-up, nothing to pay.</p>
+        <p class="svc-sign">Jairaj Narang, SoleSight</p>
       </div>
       <div class="svc-form" id="svc-form"></div>
     </section>
@@ -226,14 +220,13 @@
     <!-- ───────────── launch radar ───────────── -->
     <section class="radar" id="radar" data-page="radar">
       <h2 class="section-title">Launch <em>radar</em></h2>
-      <p class="section-sub">What's hot right now — the shoes peaking and climbing
-        on the index tonight, and the signal behind each one. Then where every
-        model sits in its hype lifecycle, and the search spikes the data caught.</p>
+      <p class="section-sub">The shoes peaking or climbing tonight and why, where every shoe is in its
+        hype cycle, and the days its searches suddenly jumped.</p>
       <div class="radar-head"><h3>On fire right now</h3>
-        <span>Peaking or climbing on the Hype Score — tap a shoe for the full read</span></div>
+        <span>Peaking or climbing. Tap a shoe for details.</span></div>
       <div class="radar-hot" id="radar-hot"></div>
       <div class="radar-head"><h3>Where every shoe sits</h3>
-        <span>Stage comes from each shoe's Hype Score path — tap one to filter the index</span></div>
+        <span>Based on how each shoe's score has moved. Tap one to filter the index.</span></div>
       <div class="radar-stages" id="radar-stages"></div>
       <div class="radar-head"><h3>Search spikes</h3>
         <span>Days a shoe's search interest jumped to 3×+ its 90-day baseline</span></div>
@@ -244,9 +237,8 @@
     <!-- ───────────── market intelligence ───────────── -->
     <section class="market" id="market" data-page="market">
       <h2 class="section-title">Market <em>intelligence</em></h2>
-      <p class="section-sub">The analyst view — every brand and category in the
-        index, rolled up: average hype, resale premium over retail, search
-        momentum and share of the top&nbsp;10.</p>
+      <p class="section-sub">Every brand and category on the index: average hype, resale price over retail,
+        search trend and how many are in the top&nbsp;10.</p>
       <div class="mkt-table" id="mkt-brands"></div>
       <div class="mkt-cats" id="mkt-cats"></div>
       <h3 class="nm-h" id="sizes">Which sizes sell</h3>
@@ -273,7 +265,7 @@
     <section class="drops" id="drops" data-page="drops">
       <h2 class="section-title">Release calendar</h2>
       <p class="section-sub ms-lede">Upcoming sneaker drops, collected every night from the
-        sneaker press. Dates and prices are as reported — releases slip, so check the
+        sneaker press. Dates and prices are as reported. Releases slip, so check with the
         retailer before you plan around one.</p>
       <div class="dr-controls">
         <div class="seg" id="dr-when">
@@ -290,15 +282,14 @@
     <!-- ───────────── for boutiques: inventory → reorder report ───────────── -->
     <section class="bq" id="boutiques" data-page="boutiques">
       <h2 class="section-title">For boutiques</h2>
-      <p class="section-sub ms-lede">Upload your inventory and see what to reorder tonight —
-        which shoes, which sizes, which colorways, what competitors charge and where resale
-        prices are heading — scored against the whole market.</p>
+      <p class="section-sub ms-lede">Drop in your inventory export and see what to reorder: which shoes, which sizes,
+        what other shops charge, and where resale prices are heading.</p>
       <div class="acct" id="acct" hidden>
         <div id="acct-out">
           <b>Save your store and get this report every Monday</b>
           <div class="acct-row"><input type="email" id="acct-login" placeholder="you@yourstore.com" autocomplete="email" />
             <button class="btn btn-solid" id="acct-send" type="button">Email me a sign-in link</button></div>
-          <small>No password — we email you a link. Optional: without an account, your file never leaves your browser.</small>
+          <small>No password, just a link by email. You don't need an account: without one, your file stays in your browser.</small>
         </div>
         <div id="acct-in" hidden>
           <div class="acct-top"><b>Your store</b><span>Signed in as <span id="acct-who"></span> ·
@@ -352,7 +343,7 @@
           minus your fees and the margin you want. Built for consignment and resale shops.</p>
         <div class="bc-form">
           <label class="bc-shoe">Shoe
-            <input id="bc-shoe" list="bc-shoes" placeholder="Start typing — e.g. Kobe 6 Grinch" autocomplete="off" />
+            <input id="bc-shoe" list="bc-shoes" placeholder="Start typing, like Kobe 6 Grinch" autocomplete="off" />
             <datalist id="bc-shoes"></datalist></label>
           <label>Condition
             <select id="bc-cond"><option value="Deadstock">New (deadstock)</option><option value="Used">Used</option></select></label>
@@ -361,11 +352,11 @@
               <option value="low">Lower of the two</option></select>
             <small>Sold = what pairs went for; Stadium Goods = new pairs only</small></label>
           <label>Your selling fees <span><input id="bc-fee" type="number" min="0" max="40" step="0.5" value="3" />%</span>
-            <small>~3% in store (card fees); online marketplaces often 10–15% — check yours</small></label>
+            <small>About 3% in store (card fees). Online marketplaces often take 10–15%.</small></label>
           <label>Margin you want <span><input id="bc-margin" type="number" min="0" max="80" step="1" value="25" />%</span>
             <small>of the sale price</small></label>
           <label>You expect to sell at <span><input id="bc-real" type="number" min="50" max="110" step="1" value="90" />%</span>
-            <small>of the ask — asks run above what pairs actually sell for</small></label>
+            <small>of the ask. Pairs usually sell below the asking price.</small></label>
           <label class="bc-check"><input id="bc-outlook" type="checkbox" checked />
             Use the 30-day forecast when prices are expected to fall</label>
         </div>
@@ -388,11 +379,8 @@
     <!-- ───────────── does it predict? (backtest) ───────────── -->
     <section class="bt" id="predict" data-page="predict">
       <h2 class="section-title">Does it actually <em>predict?</em></h2>
-      <p class="section-sub">One case study is an anecdote. So the momentum
-        engine — the Hype Score's heaviest input — is backtested across every
-        model's full search history: thousands of historical checks asking one
-        question, <em>when a shoe was flagged rising, did that demand still hold
-        weeks later?</em></p>
+      <p class="section-sub">Search momentum is the biggest part of the Hype Score, so it's tested on every
+        shoe's full search history: <em>when a shoe was flagged as rising, was demand still up weeks later?</em></p>
       <div class="bt-body" id="bt-body"><!-- filled by JS from data.json --></div>
       <div class="nm-body" id="nm-body"><!-- next month: signal test + 30-day outlook --></div>
     </section>
@@ -401,17 +389,16 @@
     <!-- ───────────── system ───────────── -->
     <section class="sys" id="system" data-page="system">
       <h2 class="section-title">How it's <em>built</em></h2>
-      <p class="section-sub">An end-to-end system: nine live data feeds, one
-        autonomous nightly pipeline, zero servers — the platform publishes
-        itself while its builder sleeps.</p>
+      <p class="section-sub">Nine data sources, one job that runs every night on GitHub Actions, and no
+        servers. The site rebuilds itself after each run.</p>
       <div class="sys-flow">
         <div class="sys-step reveal"><span class="sys-n">01</span><h3>Collect</h3>
           <p>Google Trends, eBay (US · UK · DE), Bluesky, Mastodon, YouTube,
-            Google News + sneaker press, Wikipedia and <span class="n-stores">60</span> boutique feeds —
-            every adapter degrades gracefully if a source refuses.</p></div>
+            Google News and sneaker press, Wikipedia and <span class="n-stores">60</span> shop feeds. If one
+            source fails, the rest still run.</p></div>
         <div class="sys-step reveal"><span class="sys-n">02</span><h3>Store</h3>
-          <p>One SQLite database, saved after every nightly run — with the
-            previous night's copy and weekly snapshots kept as backups.</p></div>
+          <p>One SQLite database, saved after every run, with the previous night's copy and weekly
+            snapshots kept as backups.</p></div>
         <div class="sys-step reveal"><span class="sys-n">03</span><h3>Understand</h3>
           <p>A RoBERTa transformer scores community sentiment; Prophet fits a
             30-day demand forecast with confidence bands per model.</p></div>
@@ -423,37 +410,35 @@
             plain-English insight per model.</p></div>
         <div class="sys-step reveal"><span class="sys-n">06</span><h3>Publish</h3>
           <p>Everything lands in one static <code>data.json</code>; GitHub
-            Actions redeploys this site — no human in the loop.</p></div>
+            Actions redeploys this site.</p></div>
       </div>
-      <p class="sys-foot">Tool choices, briefly: <b>Prophet</b> because sneaker
-        demand is seasonal and per-model history is short · <b>RoBERTa</b>
-        because community chatter is noisy short-form text · <b>SQLite + one
-        static JSON</b> because zero infrastructure is a feature, not a
-        compromise.</p>
+      <p class="sys-foot">Why these tools: <b>Prophet</b> because sneaker demand is seasonal and each shoe's
+        history is short. <b>RoBERTa</b> because posts are short and messy. <b>SQLite and one JSON file</b>
+        because there's nothing to run or pay for.</p>
       <p class="sys-roster"><span>The boutique network</span>
         Kith · Undefeated · A Ma Manière · Union LA · Extra Butter ·
         Nice Kicks · Packer · Notre · Xhibition · Bodega · Concepts · Feature ·
         Lapstone &amp; Hammer · Social Status · Sneaker Politics · Kickclusive ·
-        Soled Out · Showtime · Sneakerprovider — shelf
-        availability polled nightly from each store's public product feed.</p>
+        Soled Out · Showtime · Sneakerprovider and more. Stock is read every night from each
+        store's public product feed.</p>
 
-      <!-- signal provenance — every score input traced to its source -->
-      <h3 class="prov-title">Signal provenance — every number, traced</h3>
-      <p class="prov-sub">The Hype Score is four weighted signals. Here's exactly
-        where each one comes from and how live it is — nothing black-box.</p>
+      <!-- where each score input comes from -->
+      <h3 class="prov-title">Where each number comes from</h3>
+      <p class="prov-sub">The Hype Score is four weighted signals. This is where each one comes from and
+        how fresh it is.</p>
       <div class="prov">
         <div class="prov-row prov-head">
           <span>Component</span><span>Data source</span><span>Stored / fetched</span><span>Status</span>
         </div>
         <div class="prov-row">
           <span><b>Resale premium</b> <i>.26</i></span>
-          <span>eBay Browse API — deadstock (new/unworn) asks ÷ retail MSRP · US, UK &amp; DE markets, USD-converted</span>
+          <span>eBay Browse API: deadstock (new/unworn) asks ÷ retail MSRP · US, UK &amp; DE markets, USD-converted</span>
           <span><code>resale</code> ← resale.py</span>
           <span><em class="sig-badge live">live</em></span>
         </div>
         <div class="prov-row">
           <span><b>Search demand</b> <i>.42</i></span>
-          <span>Google Trends — two parts: growth, the last 14 days vs. the 14 before (.24), and level vs. the shoe's own peak (.18)</span>
+          <span>Google Trends, in two parts: growth, the last 14 days vs. the 14 before (.24), and level vs. the shoe's own peak (.18)</span>
           <span><code>trends</code> ← google_trends.py</span>
           <span><em class="sig-badge live">live</em></span>
         </div>
@@ -470,9 +455,8 @@
           <span><em class="sig-badge live">live</em></span>
         </div>
       </div>
-      <p class="prov-note">Context signals shown across the site — Wikipedia
-        attention, press coverage &amp; momentum, boutique sell-through — stay
-        <em>out</em> of the score until the backtest earns them a weight.</p>
+      <p class="prov-note">Other signals shown on the site (Wikipedia views, press coverage, shop
+        sell-through) stay <em>out</em> of the score until testing shows they help.</p>
     </section>
 
     <!-- ───────────────── method ───────────────── -->
@@ -502,10 +486,10 @@
 
       <h3 class="ms-h">The 4 things, and how much each counts</h3>
       <div class="ms-signals">
-        <div class="ms-sig reveal"><b>42%</b><span><strong>Search demand</strong> — how much people Google it compared with its own usual, and whether that's going up or down over the last two weeks (growth counts 24%, level 18%).</span></div>
-        <div class="ms-sig reveal"><b>26%</b><span><strong>Resale price</strong> — what it's listed for, new, on eBay vs. what it cost in stores.</span></div>
-        <div class="ms-sig reveal"><b>20%</b><span><strong>Buzz</strong> — how much a shoe is talked about compared with every other shoe: news outlets covering it, YouTube views and social posts over the last two weeks. Instagram and TikTok aren't included: there's no way to get their data that SoleSight can use.</span></div>
-        <div class="ms-sig reveal"><b>12%</b><span><strong>Mood</strong> — are people talking about it positively or negatively? An AI model reads the posts.</span></div>
+        <div class="ms-sig reveal"><b>42%</b><span><strong>Search demand</strong>: how much people Google it compared with its own usual, and whether that's going up or down over the last two weeks (growth counts 24%, level 18%).</span></div>
+        <div class="ms-sig reveal"><b>26%</b><span><strong>Resale price</strong>: what it's listed for, new, on eBay vs. what it cost in stores.</span></div>
+        <div class="ms-sig reveal"><b>20%</b><span><strong>Buzz</strong>: how much a shoe is talked about compared with every other shoe: news outlets covering it, YouTube views and social posts over the last two weeks. Instagram and TikTok aren't included: there's no way to get their data that SoleSight can use.</span></div>
+        <div class="ms-sig reveal"><b>12%</b><span><strong>Mood</strong>: are people talking about it positively or negatively? An AI model reads the posts.</span></div>
       </div>
 
       <h3 class="ms-h">Reading the number</h3>
@@ -517,37 +501,36 @@
       </div>
 
       <details class="tech-method reveal">
-        <summary>For the nerds — the full formula, every data source &amp; a worked example</summary>
+        <summary>The full formula, every data source and a worked example</summary>
         <div class="tm-grid">
           <div class="tm-col">
             <h4>The formula</h4>
             <pre>raw   = Σ(wᵢ · vᵢ) / Σ(wᵢ)   over available signals
 score = % of all recorded daily raw scores below it</pre>
             <p><b>Why the second line:</b> no shoe maxes all four signals at once,
-            so raw scores bunch low — the hottest shoe in the market sits near 50
+            so raw scores bunch low: the hottest shoe in the market sits near 50
             raw. The published Hype Score is that raw score's rank against every
             daily score recorded since July 2026, frozen as a fixed reference, so
             <b>up to 80, the score is the share of all readings it beats</b> (60 = hotter
             than 60%) and a number means the same thing every night. Above 80 the scale
             runs in a straight line to the highest reading ever recorded (100), so the
-            leaders don't all bunch at 99. Rankings never change — only the scale.</p>
+            leaders don't all bunch at 99. The order never changes, only the scale.</p>
             <p>Every component maps onto 0–100 before weighting:</p>
             <ul>
-              <li><b>Search demand</b> (42%) — two parts from Google Trends, each mapped to 0–100 and weighted inside it as below; if one part is missing, the other carries only its own weight.</li>
-              <li><b>· Level</b> (18%) — Google's 0–100 index, 14-day mean. Relative to each model's own peak, so it measures <em>how hot the model is vs. itself</em>, not raw volume across models.</li>
-              <li><b>· Growth</b> (24%) — recent 14d vs. prior 14d percent change, mapped as <code>50 + Δ% × 0.8</code>, clamped to [0, 100]. Saturates at roughly ±62%. Skipped when the prior two weeks average under 5 on Google's scale — a percent change off a baseline that thin is noise, not signal<span id="mom-missing"></span>; those models are scored on their other signals.</li>
-              <li><b>Resale premium</b> — median price ÷ retail MSRP, mapped linearly from 0.8× (→ 0) to 2.6× (→ 100). The clamp caps extreme listings; prices are decile-trimmed before the median to drop fakes and typo listings. A model with no known retail price contributes nothing (see missing signals).</li>
-              <li><b>Buzz</b> — how much the shoe is talked about over the last 14 days <em>compared with every other tracked shoe</em>. Three kinds of talk, each turned into a percentile across shoes (0 = none, 100 = the most): news outlets whose headline names it (40%), YouTube views on videos posted in the window (35%), Bluesky, Reddit and Mastodon posts (25%). A story only counts for a shoe when its headline names that shoe, and goes to the most specific tracked shoe it names.</li>
-              <li><b>Community mood</b> — per-post transformer sentiment <code>P(pos) − P(neg)</code> ∈ [−1, 1], averaged over all scored posts, mapped to 0–100.</li>
+              <li><b>Search demand</b> (42%): two parts from Google Trends, each mapped to 0–100 and weighted inside it as below; if one part is missing, the other carries only its own weight.</li>
+              <li><b>· Level</b> (18%): Google's 0–100 index, 14-day mean. Relative to each model's own peak, so it measures <em>how hot the model is vs. itself</em>, not raw volume across models.</li>
+              <li><b>· Growth</b> (24%): recent 14d vs. prior 14d percent change, mapped as <code>50 + Δ% × 0.8</code>, clamped to [0, 100]. Saturates at roughly ±62%. Skipped when the prior two weeks average under 5 on Google's scale, because a percent change off a baseline that thin is noise, not signal<span id="mom-missing"></span>; those models are scored on their other signals.</li>
+              <li><b>Resale premium</b>: median price ÷ retail MSRP, mapped linearly from 0.8× (→ 0) to 2.6× (→ 100). The clamp caps extreme listings; prices are decile-trimmed before the median to drop fakes and typo listings. A model with no known retail price contributes nothing (see missing signals).</li>
+              <li><b>Buzz</b>: how much the shoe is talked about over the last 14 days <em>compared with every other tracked shoe</em>. Three kinds of talk, each turned into a percentile across shoes (0 = none, 100 = the most): news outlets whose headline names it (40%), YouTube views on videos posted in the window (35%), Bluesky, Reddit and Mastodon posts (25%). A story only counts for a shoe when its headline names that shoe, and goes to the most specific tracked shoe it names.</li>
+              <li><b>Community mood</b>: per-post transformer sentiment <code>P(pos) − P(neg)</code> ∈ [−1, 1], averaged over all scored posts, mapped to 0–100.</li>
             </ul>
-            <p><b>Missing signals:</b> weights renormalize over whatever is present —
-            a model missing resale data is scored fairly on the rest, never
-            implicitly zeroed. <b>Update cadence:</b> search &amp; forecasts nightly
+            <p><b>Missing signals:</b> weights renormalize over whatever is present,
+            so a shoe missing resale data is scored on the rest instead of getting a zero. <b>Update cadence:</b> search &amp; forecasts nightly
             (stalest-first); other signals refresh whenever their source runs.
             <b>Baseline window:</b> each model carries ~269 days of daily history.</p>
           </div>
           <div class="tm-col">
-            <h4>Worked example — today's #1</h4>
+            <h4>Worked example: today's #1</h4>
             <div id="worked-example"><!-- filled by JS with live numbers --></div>
           </div>
         </div>
@@ -556,12 +539,12 @@ score = % of all recorded daily raw scores below it</pre>
       <div class="limits reveal">
         <h4>What the score can't see (yet)</h4>
         <ul>
-          <li>Resale uses <b>asking prices</b> on eBay, not final sale prices —
-            sold-price data is only available through paid partnerships.</li>
+          <li>Resale uses <b>asking prices</b> on eBay, not final sale prices.
+            Sold prices are only available through paid partnerships.</li>
           <li>Google search numbers show how hot a shoe is <b>compared with its
             own history</b>, not how many people search in total.</li>
           <li>Mood comes from YouTube, Bluesky, Reddit and Mastodon; buzz from those plus press coverage. Instagram
-            and TikTok aren't included — there's no way to get their data that SoleSight can use.</li>
+            and TikTok aren't included because their data isn't available to us.</li>
           <li>Wikipedia views and boutique sell-outs show on each
             shoe's page but <b>don't count toward the score</b> until we've
             tested that they make it more accurate.</li>
@@ -579,8 +562,7 @@ score = % of all recorded daily raw scores below it</pre>
             <text x="20" y="76" font-family="Instrument Serif, Georgia, serif" font-size="76" fill="#16150F">Sole<tspan font-style="italic">Sight</tspan></text>
           </svg>
         </a>
-        <p>Weekly reorder reports for independent sneaker shops, built on a sneaker
-          hype index scored every night from resale, search, social and boutique data.</p>
+        <p>Monday reorder reports for independent sneaker shops.</p>
       </div>
       <div class="footer-col"><span class="footer-h">For shops</span>
         <a href="index.html#how" data-home-anchor="how">How it works</a>
@@ -599,7 +581,7 @@ score = % of all recorded daily raw scores below it</pre>
         <a href="predict.html" data-page="predict">Does it predict?</a>
         <a href="track-record.html" data-page="track-record">Track record</a>
         <a href="method.html" data-page="method">Method</a>
-        <a href="https://www.instagram.com/solesight_/" target="_blank" rel="noopener">Instagram — @solesight_</a></div>
+        <a href="https://www.instagram.com/solesight_/" target="_blank" rel="noopener">Instagram @solesight_</a></div>
     </div>
     <div class="footer-base">
       <span>&copy; 2026 SoleSight · Built by Jairaj Narang</span>
@@ -615,8 +597,8 @@ score = % of all recorded daily raw scores below it</pre>
 
   <script src="app.js?v=70"></script>
   <script src="config.js?v=1"></script>
-  <script src="boutique.js?v=43"></script>
-  <script src="service.js?v=3"></script>
+  <script src="boutique.js?v=45"></script>
+  <script src="service.js?v=4"></script>
   <script src="account.js?v=1"></script>
   <script src="ask.js?v=2"></script>
 </body>

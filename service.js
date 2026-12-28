@@ -20,18 +20,18 @@ function renderService() {
   $$(".n-models").forEach((el) => (el.textContent = st.models || DATA.models.length));
 
   const stats = [
-    [st.models, "sneakers scored every night"],
-    [st.boutiques, "boutiques' shelves checked nightly"],
-    [sz.sellouts ? sz.sellouts.toLocaleString() : null, `size sell-outs counted${sz.since ? " since " + fmtDay(sz.since) : ""}`],
-    [listings ? listings.toLocaleString() : null, "rival shop listings priced every night"],
+    [st.models, "shoes tracked"],
+    [st.boutiques, "sneaker shops checked every night"],
+    [sz.sellouts ? sz.sellouts.toLocaleString() : null, `sizes sold out${sz.since ? " since " + fmtDay(sz.since) : ""}`],
+    [listings ? listings.toLocaleString() : null, "listings at other shops"],
   ].filter(([v]) => v != null);
   const box = $("#svc-stats");
   if (box) box.innerHTML = stats.map(([v, t]) => `<div class="svc-stat"><b>${v}</b><span>${t}</span></div>`).join("");
 
   const sizes = $("#svc-sizes-copy");
   if (sizes && sz.sellouts)
-    sizes.textContent = `From ${sz.sellouts.toLocaleString()} size sell-outs counted at ${st.boutiques} boutiques` +
-      `${sz.since ? " since " + fmtDay(sz.since) : ""}, shoe by shoe, not a guess at a size run.`;
+    sizes.textContent = `Which sizes to restock and how many pairs, from ${sz.sellouts.toLocaleString()} sizes we've seen sell out` +
+      ` at ${st.boutiques} shops${sz.since ? " since " + fmtDay(sz.since) : ""}.`;
 
   const pains = $$("#svc-pains .svc-pain-card p");
   if (pains.length === 3) {
@@ -39,15 +39,13 @@ function renderService() {
     const core = sz.sellouts ? rows.filter((r) => +r.size >= 8 && +r.size <= 12).reduce((a, r) => a + r.sellouts, 0) / sz.sellouts : null;
     const hot = [...rows].sort((a, b) => b.sellouts - a.sellouts).slice(0, 3).map((r) => r.size);
     if (core && hot.length)
-      pains[0].innerHTML = `Of ${sz.sellouts.toLocaleString()} size sell-outs we've counted, <b>${Math.round(core * 100)}% were sizes
-        8 to 12</b>. The busiest: ${hot.join(", ")}. The report says which of yours to restock.`;
+      pains[0].innerHTML = `Of ${sz.sellouts.toLocaleString()} sizes we've seen sell out, <b>${Math.round(core * 100)}% were 8 to 12</b>,
+        led by ${hot.join(", ")}.`;
     const cooling = DATA.models.filter((m) => m.stage === "cooling").length;
     if (cooling)
-      pains[1].innerHTML = `<b>${cooling} of the ${DATA.models.length} shoes</b> we track are cooling off right now. The report flags
-        yours before you reorder, not after the pairs stop moving.`;
+      pains[1].innerHTML = `<b>${cooling} of the ${DATA.models.length} shoes</b> we track are cooling off right now.`;
     if (listings)
-      pains[2].innerHTML = `We price <b>${listings.toLocaleString()} listings at ${st.boutiques} rival shops</b> every night, so you see
-        who's cheaper, who's sold out and which colorways are moving.`;
+      pains[2].innerHTML = `We check <b>${listings.toLocaleString()} listings at ${st.boutiques} shops</b> every night: price, stock and colorway.`;
   }
 
   const proof = $("#svc-proof");
@@ -55,21 +53,20 @@ function renderService() {
     const live = (DATA.track_record || {}).live || {};
     proof.innerHTML = `
       <div class="svc-proof-big"><b>${rate}%</b>
-        <p>When the outlook said a shoe would cool off over the next 30 days, it was right ${rate}% of the time:
-          ${tr.right} of ${tr.calls} calls over ${tr.weeks} weeks of testing, each made only with data from before it.</p></div>
+        <p>When it said a shoe would cool off over the next 30 days, it was right ${rate}% of the time
+          (${tr.right.toLocaleString()} of ${tr.calls.toLocaleString()}), tested over ${tr.weeks} weeks of past data. Each call only used data from before it.</p></div>
       <div class="svc-proof-facts">
-        <div><b>${tr.calls.toLocaleString()}</b><span>outlook calls tested</span></div>
-        <div><b>${tr.weeks}</b><span>weeks of testing</span></div>
-        <div><b>Public</b><span>every live call is logged and graded, right or wrong</span></div>
+        <div><b>${tr.calls.toLocaleString()}</b><span>calls tested</span></div>
+        <div><b>${tr.weeks}</b><span>weeks of past data</span></div>
+        <div><b>${100 - rate}%</b><span>wrong, so treat it as a second opinion</span></div>
       </div>
-      <p class="svc-proof-note">${live.since ? `Live calls have been logged since ${fmtDay(live.since)}` +
-        `${live.next_due ? `; the first ones are graded ${fmtDay(live.next_due)}` : ""}. ` : ""}It's a guide for
-        reordering, not a guarantee.</p>`;
+      ${live.since ? `<p class="svc-proof-note">Live calls are logged from ${fmtDay(live.since)}` +
+        `${live.next_due ? ` and graded from ${fmtDay(live.next_due)}` : ""}, right or wrong.</p>` : ""}`;
   }
   const acc = $("#svc-faq-acc");
   if (acc && rate != null)
-    acc.innerHTML = `In testing on past months, ${rate}% of its "cooling off" calls came true (${tr.right} of ${tr.calls}).
-      Every call is logged and graded in public on the
+    acc.innerHTML = `Tested on past data, ${rate}% of its "cooling off" calls came true (${tr.right.toLocaleString()} of ${tr.calls.toLocaleString()}).
+      Live calls are graded on the
       <a href="track-record.html" data-page="track-record">track record</a> page.`;
 
   const form = $("#svc-form");
@@ -87,7 +84,7 @@ function renderService() {
         <label>Store website<input name="site" type="url" inputmode="url" placeholder="yourstore.com" required></label>
         <label>City<input name="city" autocomplete="address-level2" placeholder="City, state"></label>
         <button class="btn btn-solid" type="submit">Get my free report</button>
-        <p class="svc-dm-note">This opens a message to <b>@solesight_</b> on Instagram with your details copied, ready to paste and send.</p>
+        <p class="svc-dm-note">This copies your details and opens a DM to <b>@solesight_</b> on Instagram. Paste and send.</p>
       </form>`;
       form.querySelector("form").addEventListener("submit", (e) => {
         e.preventDefault();
@@ -132,7 +129,7 @@ async function renderReportPreview() {
           <h4>${esc(e.m.name)}</h4>
           <p>${esc(e.verdict.why)}</p>
           ${hot.length ? `<p class="svc-r-sizes">Restock sizes ${hot.slice(0, 5).map((z) => `<b>${esc(String(z))}</b>`).join("")}</p>` : ""}
-          ${comp != null && Math.abs(comp) >= 5 ? `<p class="svc-r-comp">Rival shops charge ${comp > 0 ? "$" + Math.round(comp) + " more" : "$" + Math.round(-comp) + " less"} on average</p>` : ""}
+          ${comp != null && Math.abs(comp) >= 5 ? `<p class="svc-r-comp">Other shops charge ${comp > 0 ? "$" + Math.round(comp) + " more" : "$" + Math.round(-comp) + " less"} on average</p>` : ""}
         </div></div>`;
     }).join("");
     box.innerHTML = `
@@ -144,7 +141,7 @@ async function renderReportPreview() {
         <div><b>${n("hold-off") + n("markdown")}</b><span>don't reorder</span></div>
       </div>
       <div class="svc-r-list">${rows}</div>
-      <a class="svc-r-more" href="boutiques.html?sample=1" data-page="boutiques">+ ${Math.max(rep.out.length - shown.length, 0)} more shoes, rival prices, best sellers and what to add →</a>`;
+      <a class="svc-r-more" href="boutiques.html?sample=1" data-page="boutiques">${Math.max(rep.out.length - shown.length, 0)} more shoes in the full report</a>`;
   } catch (err) {
     box.closest("section").hidden = true;      // no preview beats a broken one
   }

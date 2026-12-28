@@ -31,7 +31,8 @@ function bqParseCSV(text) {
   row.push(cell);
   if (row.some((v) => v.trim() !== "")) rows.push(row);
   if (!rows.length) return [];
-  const head = rows[0].map((h) => h.trim().toLowerCase());
+  // Shopify's inventory export labels its counts "Available (not editable)", "On hand (current)"
+  const head = rows[0].map((h) => h.trim().toLowerCase().replace(/\s*\((?:not editable|current)\)$/, ""));
   return rows.slice(1).map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] || "").trim()])));
 }
 
@@ -323,13 +324,13 @@ function bqShoeVerdict(m, units) {
     return { key: "reorder", label: "Reorder", why: `${score}${m.stage ? `, ${m.stage}` : ""}${wk}` };
   if (h < 40 || (m.stage === "cooling" && h < 60)) {
     if (bqStaple(m))
-      return { key: "hold", label: "Hold", why: `${score}${m.stage ? `, ${m.stage}` : ""} — but it's an everyday `
+      return { key: "hold", label: "Hold", why: `${score}${m.stage ? `, ${m.stage}` : ""}. But it's an everyday `
         + `seller${m.stores_stocking >= 8 ? ` (${m.stores_stocking} tracked shops carry it)` : ""}: keep your usual depth, don't add more` };
     return { key: units >= 10 && !window.BQ_PUBLIC ? "markdown" : "hold-off",
              label: units >= 10 && !window.BQ_PUBLIC ? "Consider a markdown" : "Don't reorder",
-             why: `${score}${m.stage ? `, ${m.stage}` : ""} — sell through what you have` };
+             why: `${score}${m.stage ? `, ${m.stage}` : ""}. Sell through what you have` };
   }
-  return { key: "hold", label: "Hold", why: `${score}, steady — keep your current depth` };
+  return { key: "hold", label: "Hold", why: `${score}, steady. Keep your current depth` };
 }
 /* The shop's own units sold (a sales report or a "sold" column) adjust the market call:
    selling through at this store beats cooling buzz, and none sold beats hot buzz elsewhere. */
@@ -338,11 +339,11 @@ function bqSalesVerdict(v, e) {
   const st = e.sold / Math.max(1, e.sold + e.units);   // share of the shoe that sold
   const yours = `you sold ${e.sold} and have ${e.units} left`;
   if (v.key === "reorder" && e.sold === 0 && e.units >= 6)
-    return { key: "hold", label: "Hold", why: `${v.why} — hot elsewhere, but ${yours}` };
+    return { key: "hold", label: "Hold", why: `${v.why}. Hot elsewhere, but ${yours}` };
   if ((v.key === "hold-off" || v.key === "markdown") && e.sold >= 4 && st >= 0.4)
-    return { key: "hold", label: "Hold", why: `${v.why.split(" — ")[0]} — cooling online, but selling at your store: ${yours}` };
+    return { key: "hold", label: "Hold", why: `${v.why.split(". ")[0]}. Cooling online, but selling at your store: ${yours}` };
   if (v.key === "hold" && e.sold >= 4 && st >= 0.5)
-    return { key: "reorder", label: "Reorder", why: `${v.why.split(" — ")[0]} — selling through at your store: ${yours}` };
+    return { key: "reorder", label: "Reorder", why: `${v.why.split(". ")[0]}. Selling through at your store: ${yours}` };
   return v;
 }
 function bqSizeVerdict(shoeKey, qty, sc, soldHere, size) {
@@ -696,13 +697,13 @@ function bqAnalyze(rows, myStore) {
     const low = [...sizes.filter((z) => z.verdict === "restock").map((z) => z.size), ...missingSizes];
     const heavy = sizes.filter((z) => z.verdict === "heavy").length;
     if (v.key === "reorder" && !window.BQ_PUBLIC && !low.length) {
-      verdict = { key: "hold", label: "Hold", why: `${v.why} — in demand, but you're stocked in every size that sells` };
+      verdict = { key: "hold", label: "Hold", why: `${v.why}. In demand, but you're stocked in every size that sells` };
     } else if (v.key === "reorder" && !window.BQ_PUBLIC && (heavy > low.length || e.units >= 12 * low.length)) {
       // deep overall with a few gaps (dry run, Dec 2026: Air Max 95, 54 pairs, said Reorder):
       // the call is to fill those sizes, not to buy the shoe again
       const few = low.length === 1 ? `size ${low[0]}` : `sizes ${low.slice(0, -1).join(", ")} and ${low[low.length - 1]}`;
       verdict = { key: "hold", label: `Hold · refill ${low.length === 1 ? "1 size" : low.length + " sizes"}`,
-                  why: `${v.why} — you have ${e.units} pairs; just refill ${few}` };
+                  why: `${v.why}. You have ${e.units} pairs, so just refill ${few}` };
     }
     // the suggested order: every size to restock (and hot sizes not stocked yet), with pairs and cost
     const order = window.BQ_PUBLIC ? [] : [
@@ -783,7 +784,7 @@ function bqRender(rep) {
   const el = $("#bq-out");
   if (!rep.out.length && !rep.untracked.length) {
     el.innerHTML = `<p class="bq-empty">Couldn't read any products from that file. It needs a product name
-      column and, ideally, size and quantity columns — see "What file works" above.</p>`;
+      column, and ideally size and quantity columns. See "What file works" above.</p>`;
     return;
   }
   const n = (k) => rep.out.filter((e) => e.verdict.key === k).length;
@@ -791,7 +792,7 @@ function bqRender(rep) {
   const restock = rep.out.reduce((a, e) => a + e.sizes.filter((s) => s.verdict === "restock").length + (window.BQ_PUBLIC ? 0 : e.missingSizes.length), 0);
   const lbl = { restock: "Restock", ok: "OK", heavy: "Heavy", skip: "Skip", out: "Out" };
   const cards = rep.out.map((e) => `
-    <article class="bq-shoe">
+    <article class="bq-shoe${e.verdict.key === "reorder" || e.verdict.key === "markdown" || e.priceCheck ? "" : " quiet"}">
       <div class="bq-thumb tile" data-slug="${e.m.slug}">${img(e.m, "")}</div>
       <div class="bq-main">
         <div class="bq-top"><span class="bq-badge ${e.verdict.key}">${e.verdict.label}</span>
@@ -803,7 +804,7 @@ function bqRender(rep) {
           <span class="bq-size ${s.verdict}" title="Demand ${Math.round(s.score * 100)}/100 · ${s.base === "shoe" ? "this shoe's sell-outs by size" : s.base === "market" ? "sell-outs by size, all shoes" : "typical size curve"}${s.seen ? ` · ${s.seen} tracked store listing${s.seen === 1 ? "" : "s"}` : ""}${s.ask ? ` · eBay ask $${Math.round(s.ask)}` : ""}">
             <b>${s.size}</b><small>${window.BQ_PUBLIC ? (s.qty ? "in stock" : "sold out") : s.qty} · ${s.order ? `Order ${s.order}` : lbl[s.verdict]}</small></span>`)}
         ${e.order.length ? `<p class="bq-note bq-order"><b>Suggested order:</b> ${e.order.map((o) => `${o.size} × ${o.n}`).join(", ")}
-          — ${e.orderPairs} ${e.orderPairs === 1 ? "pair" : "pairs"}${e.orderCost ? `, about ${bqMoney(e.orderCost)} at wholesale` : ""}.</p>` : ""}
+          (${e.orderPairs} ${e.orderPairs === 1 ? "pair" : "pairs"}${e.orderCost ? `, about ${bqMoney(e.orderCost)} at wholesale` : ""}).</p>` : ""}
         ${typeof outlookNote === "function" ? outlookNote(e.m, "bq-note") : ""}
         ${bqSellLine(e.m)}
         ${bqLocalText(e.m, rep.state) ? `<p class="bq-note"><b>Near you:</b> ${esc(bqLocalText(e.m, rep.state))}.</p>` : ""}
@@ -823,21 +824,28 @@ function bqRender(rep) {
     <div class="bq-actions"><button class="btn btn-solid" id="bq-pdf">Save as PDF</button>
       <button class="btn btn-ghost" id="bq-dl">Download as CSV</button>
       ${window.BQ_PUBLIC ? "" : `<button class="btn btn-ghost" id="bq-order">Download order sheet</button>`}
-      <span class="bq-fine">Based on tonight's index (${new Date(DATA.generated_at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}).
-        Size advice starts from ${bqBaseText(bqSizeBase(null))}, using each shoe's own sell-outs once it has
-        ${DATA.sizes && DATA.sizes.min_sales ? DATA.sizes.min_sales : 20}+, and is adjusted by its resale prices by size — guidance, not exact quantities${rep.out.some((e) => e.sold != null) || window.BQ_PUBLIC ? "" : ". Add a sales report (or a units-sold column) to make it specific to your store"}.</span></div>
+      <span class="bq-fine">From tonight's data (${new Date(DATA.generated_at * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}).
+        Sizes come from where pairs sell out at other shops, and from each shoe's own sell-outs once it has
+        ${DATA.sizes && DATA.sizes.min_sales ? DATA.sizes.min_sales : 20}. Pair counts are a starting point${rep.out.some((e) => e.sold != null) || window.BQ_PUBLIC ? "" : ". Add a sales report and they're based on your own sales"}.</span></div>
     ${bqLastWeekBlock(rep)}
     ${bqThisWeek(rep)}
+    ${bqOrderBlock(rep)}
     ${bqPriceBlock(rep)}
-    ${bqOverview(rep)}
-    ${bqSoldBlock(rep)}
-    ${bqLocalBlock(rep)}
-    <h3 class="bq-h">Shoe by shoe</h3>
-    <div class="bq-list">${cards}</div>
-    ${bqShelfBlock(rep)}
-    ${rep.untracked.length ? `<h3 class="bq-h">Not tracked yet (${rep.untracked.length})</h3>
-      <p class="bq-fine">We don't score these yet — tell us which matter and we'll add them.</p>
-      <ul class="bq-untracked">${rep.untracked.slice(0, 40).map(([t, q]) => `<li>${esc(t)}<span>${q} pairs</span></li>`).join("")}</ul>` : ""}`;
+    ${bqGlance(rep)}
+    <div class="bq-appendix">
+      <h3 class="bq-h bq-h-appendix">Shoe by shoe</h3>
+      <p class="bq-fine bq-print-only">The shoes to reorder, mark down or reprice. Every other shoe's sizes, competitor prices and colorways are in the online version.</p>
+      <div class="bq-list">${cards}</div>
+      ${bqShelfBlock(rep)}
+      <div class="bq-web-only">
+      ${bqOverview(rep)}
+      ${bqSoldBlock(rep)}
+      ${bqLocalBlock(rep)}
+      ${rep.untracked.length ? `<h3 class="bq-h">Not tracked yet (${rep.untracked.length})</h3>
+        <p class="bq-fine">We don't score these yet. Tell us which ones matter and we'll add them.</p>
+        <ul class="bq-untracked">${rep.untracked.slice(0, 40).map(([t, q]) => `<li>${esc(t)}<span>${q} pairs</span></li>`).join("")}</ul>` : ""}
+      </div>
+    </div>`;
   $$("#bq-out [data-slug]").forEach((x) => (x.onclick = () => openSheet(x.dataset.slug)));
   $$("#bq-out [data-buy]").forEach((x) => (x.onclick = () => bcOpen(x.dataset.buy)));
   $("#bq-dl").onclick = bqDownload;
@@ -853,8 +861,8 @@ function bqOutlook(e) {
   if (!o.ok) return `<p class="bq-note"><b>Resale outlook:</b> not enough clean price history to
     forecast this one yet.</p>`;
   const up = o.change_pct >= 5, down = o.change_pct <= -5;
-  const hint = up ? "Resale is expected to climb — no need to discount; price toward the top of your range."
-    : down ? "Resale is expected to soften — sell through sooner rather than later."
+  const hint = up ? "Resale is expected to climb, so don't discount. Price toward the top of your range."
+    : down ? "Resale is expected to soften. Sell through sooner rather than later."
     : "Resale is expected to hold steady.";
   const vsYou = e.myPrice ? ` Your price is $${Math.round(e.myPrice)}.` : "";
   return `<div class="bq-outlook ${up ? "up" : down ? "down" : "flat"}">
@@ -885,7 +893,7 @@ function bqCompBlock(e) {
   if (e.myPriceOdd) gap = `Your price ($${Math.round(e.myPriceOdd)}) is far from this shoe's usual range, so it may be a different edition; it isn't compared.`;
   const cs = e.compStores || nStores;
   const scarce = e.soldOutAt && e.units > 0
-    ? `${e.compBasis === "same" ? "Your colorway is sold" : "Sold"} out at ${e.soldOutAt} of ${cs} other store${cs === 1 ? "" : "s"} — you're one of the few with stock.` : "";
+    ? `${e.compBasis === "same" ? "Your colorway is sold" : "Sold"} out at ${e.soldOutAt} of ${cs} other store${cs === 1 ? "" : "s"}, so you're one of the few with stock.` : "";
   // public-shelf report (a cold-outreach PDF): the 5 most useful rows, in stock and cheapest first
   const COMP_CAP = 5;
   const shown = window.BQ_PUBLIC
@@ -921,7 +929,7 @@ function bqCwBlock(e) {
     : window.BQ_PUBLIC ? ""     // built from a store's website: there's no file to add a column to
     : `<p class="bq-fine">Add a style code or color column to your file to see how your colorways are doing.</p>`;
   const add = e.toAdd.length ? `<p class="bq-note bq-cwadd"><b>Colorway${e.toAdd.length === 1 ? "" : "s"} to add:</b> ${e.toAdd.map((c) =>
-      `${esc(c.name)}${c.code && c.code !== c.name ? ` (${esc(c.code)})` : ""} — ${c.sold_7d ? `${c.sold_7d} size${c.sold_7d === 1 ? "" : "s"} sold out this week, ` : ""}${pct(c.sold_out_share)} of sizes gone across ${c.stores} shop${c.stores === 1 ? "" : "s"}`).join("; ")}.</p>` : "";
+      `${esc(c.name)}${c.code && c.code !== c.name ? ` (${esc(c.code)})` : ""}: ${c.sold_7d ? `${c.sold_7d} size${c.sold_7d === 1 ? "" : "s"} sold out this week, ` : ""}${pct(c.sold_out_share)} of sizes gone across ${c.stores} shop${c.stores === 1 ? "" : "s"}`).join("; ")}.</p>` : "";
   const rows = [...e.colorways].sort((a, b) => (b.carried - a.carried) || bqCwDemand(b) - bqCwDemand(a)).slice(0, 6);
   const more = e.colorways.length - rows.length;
   const table = rows.length ? `<table class="bq-table bq-cwtable"><thead><tr><th>Colorway</th><th class="num cw-x">Shops</th>
@@ -1015,7 +1023,7 @@ function bqThisWeek(rep) {
       ? `: ${e.order.map((o) => `${o.size} × ${o.n}`).join(", ")}`
       : sizes.length ? ` in ${window.BQ_PUBLIC ? "sold-out " : ""}sizes ${list(sizes)}` : "";
     items.push(`<li><b>Reorder ${esc(e.m.name)}</b>${what}.
-      <span>Hype ${e.m.hype ?? "–"}${e.m.stage ? `, ${e.m.stage}` : ""}${window.BQ_PUBLIC ? "" : `; you have ${e.units} ${e.units === 1 ? "pair" : "pairs"}`}${e.orderPairs ? `; ${e.orderPairs} pairs, about ${bqMoney(e.orderCost || 0)} at wholesale` : ""}.</span></li>`);
+      <span>Hype ${e.m.hype ?? "–"}${e.m.stage ? `, ${e.m.stage}` : ""}${window.BQ_PUBLIC ? "" : `; you have ${e.units} ${e.units === 1 ? "pair" : "pairs"}`}${e.orderPairs ? `; ${e.orderPairs} pairs${e.orderCost ? `, about ${bqMoney(e.orderCost)} at wholesale` : ""}` : ""}.</span></li>`);
   });
   const up = rep.out.filter((e) => e.priceCheck && e.priceCheck.dir === "up")
     .sort((x, y) => (y.priceCheck.market - y.priceCheck.mine) * y.units - (x.priceCheck.market - x.priceCheck.mine) * x.units)[0];
@@ -1034,7 +1042,33 @@ function bqThisWeek(rep) {
   return `<div class="bq-week"><h3>This week</h3><ol>${items.join("")}</ol>
     ${pairs ? `<p class="bq-week-total"><b>Suggested order: ${pairs} pairs across ${ord.length} ${ord.length === 1 ? "shoe" : "shoes"}</b>,
       about ${bqMoney(cost)} at wholesale (half of retail). ${window.BQ_WEEKLY ? "The order sheet is attached." : `<a href="#" id="bq-order-link">Download the order sheet</a>.`}</p>` : ""}
-    <p class="bq-fine">The details for every shoe follow.</p></div>`;
+  </div>`;
+}
+/* The order on one table: what a buyer copies into a supplier email */
+function bqOrderBlock(rep) {
+  if (window.BQ_PUBLIC) return "";
+  const ord = rep.out.filter((e) => e.order && e.order.length && e.verdict.key !== "hold-off" && e.verdict.key !== "markdown");
+  if (!ord.length) return "";
+  const pairs = ord.reduce((a, e) => a + e.orderPairs, 0), cost = ord.reduce((a, e) => a + (e.orderCost || 0), 0);
+  return `<h3 class="bq-h">The order</h3>
+    <table class="bq-table bq-ordertable"><thead><tr><th>Shoe</th><th>Sizes × pairs</th><th class="num">Pairs</th><th class="num">About</th></tr></thead>
+    <tbody>${ord.map((e) => `<tr><td>${esc(e.m.name)}<small>${esc(e.verdict.label)}</small></td>
+      <td>${e.order.map((o) => `${o.size}&nbsp;×&nbsp;${o.n}`).join(", ")}</td>
+      <td class="num">${e.orderPairs}</td><td class="num">${e.orderCost ? bqMoney(e.orderCost) : "–"}</td></tr>`).join("")}
+      <tr class="total"><td colspan="2">Total</td><td class="num">${pairs}</td><td class="num">${bqMoney(cost)}</td></tr></tbody></table>
+    <p class="bq-fine">Cost is at wholesale, taken as half of retail. With a sales report, each size replaces what you sold;
+      without one it's 2 pairs of a size that sells fast and 1 of the rest.</p>`;
+}
+/* Every shoe's call on a few lines, so nobody has to read the cards to know where they stand */
+function bqGlance(rep) {
+  const groups = [["reorder", "Reorder"], ["hold", "Hold"], ["hold-off", "Don't reorder"], ["markdown", "Mark down"]];
+  const lines = groups.map(([k, label]) => {
+    const xs = rep.out.filter((e) => e.verdict.key === k);
+    if (!xs.length) return "";
+    return `<p><b>${label} (${xs.length}):</b> ${xs.map((e) => `${esc(e.m.name)}${window.BQ_PUBLIC ? "" : ` <small>${e.units}</small>`}`).join(", ")}.</p>`;
+  }).join("");
+  return lines ? `<div class="bq-glance"><h3 class="bq-h">Every shoe</h3>${lines}
+    ${window.BQ_PUBLIC ? "" : `<p class="bq-fine">The small number is pairs on hand.</p>`}</div>` : "";
 }
 
 /* Price check: shoes priced well under (or, when not moving, well over) what other shops charge
@@ -1213,7 +1247,7 @@ async function bqLoadFiles(files) {
   bqLoadTexts(await Promise.all(files.map(bqFileText)));
   const note = $("#bq-drop span");
   if (note && BQ_ROWS && !BQ_ROWS.some((r) => r.qty != null))
-    note.textContent = "That looks like a sales report only — add your inventory export too (you can drop both at once)";
+    note.textContent = "That looks like a sales report only. Add your inventory export too (you can drop both at once)";
 }
 
 /* Weekly email mode: scripts/weekly_reports.py opens
@@ -1397,8 +1431,8 @@ function bcRender() {
         ${r.sg ? `<span class="bc-src">Priced off ${srcName}. New pair, typical ask:
           eBay ${m.resale_last ? money(m.resale_last) : "—"} ·
           <a href="${r.sg.url}" target="_blank" rel="noopener">Stadium Goods</a> ${money(r.sg.typical)}</span>` : ""}
-        ${r.trend < 1 ? `<span class="bc-note">Prices lowered ${Math.round((1 - r.trend) * 100)}% — the 30-day forecast expects them to fall.</span>` : ""}
-        ${r.sold ? `<span class="bc-src">eBay sold: typical ${money(r.sold.shoe)} over ${r.sold.n} ${used ? "used" : "new"} sale${r.sold.n === 1 ? "" : "s"} in 90 days${r.src === "sold" ? " — priced off these" : ""}.</span>` : ""}
+        ${r.trend < 1 ? `<span class="bc-note">Prices lowered ${Math.round((1 - r.trend) * 100)}% because the 30-day forecast expects them to fall.</span>` : ""}
+        ${r.sold ? `<span class="bc-src">eBay sold: typical ${money(r.sold.shoe)} over ${r.sold.n} ${used ? "used" : "new"} sale${r.sold.n === 1 ? "" : "s"} in 90 days${r.src === "sold" ? ", priced off these" : ""}.</span>` : ""}
         ${soldNote ? `<span class="bc-note">${soldNote}</span>` : ""}
         ${sgNote ? `<span class="bc-note">${sgNote}</span>` : ""}</div></div>
     ${r.sizes.some((z) => z.priced) ? `<table class="bq-table bc-table"><thead><tr><th>Size</th><th class="num">eBay ask</th>
@@ -1408,7 +1442,7 @@ function bcRender() {
         <td class="num">${z.n || "—"}</td>${r.sold ? `<td class="num">${z.sold ? `${money(z.sold.median)}<small class="bq-ptitle">${z.sold.n} sold</small>` : "—"}</td>` : ""}${r.sg ? `<td class="num">${z.sg != null ? money(z.sg) : z.sgOut != null
           ? `<s title="Far from Stadium Goods' other sizes, so it isn't used">${money(z.sgOut)}</s>` : "—"}</td>` : ""}
         <td class="num">${money(z.sells)}</td><td class="num"><b>${money(z.pay)}</b></td></tr>`).join("")}</tbody></table>`
-      : `<p class="bq-fine">Not enough listings per size yet to price sizes separately — the typical-pair
+      : `<p class="bq-fine">Not enough listings per size yet to price sizes separately, so the typical-pair
         price above applies to every size.</p>`}
     <p class="bq-fine">From ${r.n} current eBay ${used ? "used" : "new"} listings${r.sg ? ` and Stadium Goods' lowest new-pair ask in ${Object.keys(r.sg.sizes).length} sizes (checked ${r.sg.date})` : ""}
       — asking prices, not completed sales. An eBay size gets its own price only with ${BC_MIN_SIZE_LISTINGS}+ listings; otherwise it
@@ -1446,7 +1480,7 @@ function initBoutique() {
   if (!drop || !file) return;
   const read = (fs) => bqLoadFiles(fs).catch(() => {
     const note = $("#bq-drop span");
-    if (note) note.textContent = "Couldn't read that file — export it as CSV and try again";
+    if (note) note.textContent = "Couldn't read that file. Export it as CSV and try again";
   });
   const pick = $("#bq-store");
   if (pick) {
